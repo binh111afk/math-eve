@@ -209,8 +209,8 @@ const PLAYER_SPRITE_META: Record<WeaponType, Partial<Record<AnimState, PlayerSpr
 };
 
 const WEAPON_META: Record<Exclude<WeaponType, "none">, { label: string; color: string; cooldown: number }> = {
-  archer: { label: "ARCHER  🏹", color: "#a5d6a7", cooldown: 36 },
-  warrior: { label: "WARRIOR ⚔️", color: "#ffd54f", cooldown: 20 },
+  archer: { label: "CUNG THỦ  🏹", color: "#a5d6a7", cooldown: 36 },
+  warrior: { label: "CHIẾN BINH ⚔️", color: "#ffd54f", cooldown: 20 },
 };
 
 // ─── Public API ───────────────────────────────────────────────────────────────
@@ -1670,7 +1670,7 @@ function drawMonster(ctx: CanvasRenderingContext2D, m: Monster, t: number, sprit
     // "!" text
     ctx.shadowColor = "#ff6d00"; ctx.shadowBlur = 12;
     ctx.fillStyle = "#ff4444";
-    ctx.font = "bold 18px 'Press Start 2P', monospace";
+    ctx.font = "bold 24px 'VT323', monospace";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText("!", m.x + m.w / 2, bobY);
@@ -1693,7 +1693,7 @@ function drawMonster(ctx: CanvasRenderingContext2D, m: Monster, t: number, sprit
   // ── Buffed label ─────────────────────────────────────────────────────────
   if (m.buffed && m.alive && !m.dying) {
     ctx.fillStyle = "#ff6d00";
-    ctx.font = "bold 8px 'Press Start 2P', monospace";
+    ctx.font = "bold 13px 'VT323', monospace";
     ctx.textAlign = "center";
     ctx.fillText("BUFF×" + Math.pow(2, m.buffCount), m.x + m.w / 2, m.y - 14);
   }
@@ -1708,7 +1708,7 @@ function drawMathBlock(ctx: CanvasRenderingContext2D, b: MathBlock, t: number) {
   ctx.fillStyle = "#ffd54f"; ctx.fillRect(b.x - 18, fy - 18, 36, 36);
   ctx.fillStyle = "#fff9c4"; ctx.fillRect(b.x - 18, fy - 18, 10, 5); ctx.fillRect(b.x - 18, fy - 18, 5, 10);
   ctx.shadowBlur = 0;
-  ctx.fillStyle = "#bf360c"; ctx.font = "bold 20px 'Press Start 2P',monospace";
+  ctx.fillStyle = "#bf360c"; ctx.font = "bold 26px 'VT323',monospace";
   ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("?", b.x, fy + 2); ctx.textBaseline = "alphabetic";
 }
 
@@ -1860,9 +1860,9 @@ function drawPrincess(ctx: CanvasRenderingContext2D, px: number, py: number, t: 
   ctx.restore();
 
   // Label
-  ctx.fillStyle = "#ffd700"; ctx.font = "bold 9px 'Press Start 2P',monospace";
+  ctx.fillStyle = "#ffd700"; ctx.font = "bold 14px 'VT323',monospace";
   ctx.textAlign = "center"; ctx.shadowColor = "#ffd700"; ctx.shadowBlur = 10;
-  ctx.fillText("PRINCESS", cx, py - 46 + bob); ctx.shadowBlur = 0;
+  ctx.fillText("CÔNG CHÚA", cx, py - 46 + bob); ctx.shadowBlur = 0;
   ctx.font = "16px sans-serif";
   ctx.fillText("▼", cx, py - 56 + Math.sin(t / 300) * 4);
 }
@@ -1925,7 +1925,7 @@ function drawHUD(ctx: CanvasRenderingContext2D, p: Player, score: number) {
   ctx.fillStyle = "rgba(0,0,0,0.62)"; ctx.fillRect(0, 0, CW, 52);
 
   // Hearts
-  ctx.font = "11px 'Press Start 2P',monospace"; ctx.fillStyle = "#ef5350"; ctx.textAlign = "left"; ctx.fillText("HP", 12, 33);
+  ctx.font = "16px 'VT323',monospace"; ctx.fillStyle = "#ef5350"; ctx.textAlign = "left"; ctx.fillText("MÁU", 12, 33);
   for (let i = 0; i < 3; i++) {
     const filled = i < p.health;
     ctx.shadowColor = filled ? "#ef5350" : "transparent"; ctx.shadowBlur = filled ? 8 : 0;
@@ -1935,8 +1935,8 @@ function drawHUD(ctx: CanvasRenderingContext2D, p: Player, score: number) {
 
   // Score
   ctx.fillStyle = "#ffd54f"; ctx.shadowColor = "#ffd54f"; ctx.shadowBlur = 4;
-  ctx.font = "9px 'Press Start 2P',monospace"; ctx.textAlign = "center"; ctx.fillText("SCORE", CW / 2, 18);
-  ctx.font = "13px 'Press Start 2P',monospace"; ctx.fillText(String(score).padStart(6, "0"), CW / 2, 38);
+  ctx.font = "14px 'VT323',monospace"; ctx.textAlign = "center"; ctx.fillText("ĐIỂM SỐ", CW / 2, 18);
+  ctx.font = "20px 'VT323',monospace"; ctx.fillText(String(score).padStart(6, "0"), CW / 2, 38);
   ctx.shadowBlur = 0;
 
   // Weapon timer bar
@@ -1948,15 +1948,15 @@ function drawHUD(ctx: CanvasRenderingContext2D, p: Player, score: number) {
     ctx.fillStyle = wm.color; ctx.shadowColor = wm.color; ctx.shadowBlur = 8;
     ctx.fillRect(CW - 140, 26, Math.round(122 * ratio), 14);
     ctx.strokeStyle = wm.color; ctx.lineWidth = 1; ctx.shadowBlur = 0; ctx.strokeRect(CW - 140, 26, 122, 14);
-    ctx.fillStyle = "#fff"; ctx.font = "8px 'Press Start 2P',monospace"; ctx.textAlign = "right";
+    ctx.fillStyle = "#fff"; ctx.font = "13px 'VT323',monospace"; ctx.textAlign = "right";
     ctx.fillText(wm.label, CW - 10, 20);
     ctx.fillStyle = wm.color; ctx.fillText(`${Math.ceil(p.weaponTimer / 60)}s`, CW - 10, 48);
   }
 
   // Controls hint
   ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(0, CH - 20, CW, 20);
-  ctx.fillStyle = "rgba(176,196,222,0.5)"; ctx.font = "6px 'Press Start 2P',monospace"; ctx.textAlign = "center";
-  ctx.fillText("WASD / ARROWS: MOVE  •  W / SPACE: JUMP  •  S: CROUCH  •  CLICK: ATTACK", CW / 2, CH - 7);
+  ctx.fillStyle = "rgba(176,196,222,0.5)"; ctx.font = "11px 'VT323',monospace"; ctx.textAlign = "center";
+  ctx.fillText("WASD / PHÍM MŨI TÊN: DI CHUYỂN  •  W / SPACE: NHẢY  •  S: CÚI NGƯỜI / RƠI NHANH  •  CLICK CHUỘT: TẤN CÔNG", CW / 2, CH - 7);
 }
 
 // ─── React UI overlays ────────────────────────────────────────────────────────
@@ -1968,11 +1968,12 @@ function Overlay({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
+
 function PixelBtn({ children, onClick, color = "#4fc3f7" }: { children: React.ReactNode; onClick: () => void; color?: string }) {
   return (
     <button onClick={onClick}
-      style={{ fontFamily: "'Press Start 2P',monospace", color, borderColor: color, fontSize: 11 }}
-      className="px-6 py-3 border-2 bg-transparent cursor-pointer hover:bg-white/10 active:scale-95 select-none transition-all">
+      style={{ fontFamily: "'VT323',monospace", color, borderColor: color, fontSize: 16 }}
+      className="px-6 py-2 border-2 bg-transparent cursor-pointer hover:bg-white/10 active:scale-95 select-none transition-all">
       {children}
     </button>
   );
@@ -1981,24 +1982,24 @@ function PixelBtn({ children, onClick, color = "#4fc3f7" }: { children: React.Re
 function StartScreen({ onStart }: { onStart: () => void }) {
   return (
     <Overlay>
-      <div className="flex flex-col items-center gap-5 text-center px-6">
-        <div style={{ fontFamily: "'Press Start 2P',monospace" }}>
-          <div style={{ color: "#ffd54f", fontSize: 22, textShadow: "0 0 20px #ffd54f", lineHeight: 1.6 }}>MATH</div>
-          <div style={{ color: "#4fc3f7", fontSize: 18, textShadow: "0 0 16px #4fc3f7", lineHeight: 1.6 }}>ADVENTURE</div>
-          <div style={{ color: "#f48fb1", fontSize: 9, marginTop: 4, opacity: 0.8 }}>Rescue the Princess!</div>
+      <div className="flex flex-col items-center gap-4 text-center px-6">
+        <div style={{ fontFamily: "'VT323',monospace" }}>
+          <div style={{ color: "#ffd54f", fontSize: 32, textShadow: "0 0 20px #ffd54f", lineHeight: 1.4 }}>TOÁN HỌC</div>
+          <div style={{ color: "#4fc3f7", fontSize: 26, textShadow: "0 0 16px #4fc3f7", lineHeight: 1.4 }}>PHIÊU LƯU</div>
+          <div style={{ color: "#f48fb1", fontSize: 14, marginTop: 4, opacity: 0.8 }}>Giải cứu Công chúa!</div>
         </div>
 
         {/* Weapon class showcase */}
-        <div className="flex gap-3" style={{ fontFamily: "'Press Start 2P',monospace", fontSize: 7 }}>
+        <div className="flex gap-3" style={{ fontFamily: "'VT323',monospace", fontSize: 12 }}>
           {(["archer", "warrior"] as const).map(w => {
             const wm = WEAPON_META[w];
             return (
-              <div key={w} className="border p-3 text-center flex flex-col gap-1"
-                style={{ borderColor: wm.color + "60", color: wm.color, background: wm.color + "0d", minWidth: 90 }}>
-                <div style={{ fontSize: 11 }}>{w === "archer" ? "🏹" : "⚔️"}</div>
-                <div>{w.toUpperCase()}</div>
-                <div style={{ color: "rgba(255,255,255,0.5)", fontSize: 6 }}>
-                  {w === "archer" ? "Shoots arrows" : "Melee slash"}
+              <div key={w} className="border p-2 text-center flex flex-col gap-1"
+                style={{ borderColor: wm.color + "60", color: wm.color, background: wm.color + "0d", minWidth: 100 }}>
+                <div style={{ fontSize: 16 }}>{w === "archer" ? "🏹" : "⚔️"}</div>
+                <div>{w === "archer" ? "CUNG THỦ" : "CHIẾN BINH"}</div>
+                <div style={{ color: "rgba(255,255,255,0.5)", fontSize: 10 }}>
+                  {w === "archer" ? "Bắn cung tên" : "Chém cận chiến"}
                 </div>
               </div>
             );
@@ -2006,17 +2007,17 @@ function StartScreen({ onStart }: { onStart: () => void }) {
         </div>
 
         <div className="border border-[rgba(79,195,247,0.3)] p-4 text-left max-w-xs"
-          style={{ fontFamily: "'Press Start 2P',monospace", fontSize: 7, color: "#b0c4de", lineHeight: 2.2 }}>
-          <div style={{ color: "#4fc3f7", marginBottom: 6 }}>HOW TO PLAY</div>
-          <div>WASD / ← → ↑ — Move &amp; Jump</div>
-          <div>S — Crouch / fast fall</div>
-          <div>🖱 CLICK — Attack (when armed)</div>
-          <div style={{ color: "#ffd54f", marginTop: 6 }}>Hit ? Blocks → Math Quiz</div>
-          <div style={{ color: "#a5d6a7" }}>✓ Correct → Random weapon!</div>
-          <div style={{ color: "#ef9a9a" }}>✗ Wrong → Monster BUFFED</div>
+          style={{ fontFamily: "'VT323',monospace", fontSize: 12, color: "#b0c4de", lineHeight: 1.8 }}>
+          <div style={{ color: "#4fc3f7", marginBottom: 6, fontSize: 16, textAlign: "center" }}>HƯỚNG DẪN CHƠI</div>
+          <div>WASD / ← → ↑ — Di chuyển &amp; Nhảy</div>
+          <div>S — Cúi người / Rơi nhanh</div>
+          <div>🖱 CLICK — Tấn công (khi có vũ khí)</div>
+          <div style={{ color: "#ffd54f", marginTop: 6 }}>Cụng khối ? → Giải câu hỏi Toán</div>
+          <div style={{ color: "#a5d6a7" }}>✓ Đúng → Nhận vũ khí ngẫu nhiên!</div>
+          <div style={{ color: "#ef9a9a" }}>✗ Sai → Quái vật mạnh lên</div>
         </div>
 
-        <PixelBtn onClick={onStart} color="#ffd54f">▶ START GAME</PixelBtn>
+        <PixelBtn onClick={onStart} color="#ffd54f">▶ BẮT ĐẦU CHƠI</PixelBtn>
       </div>
     </Overlay>
   );
@@ -2026,13 +2027,13 @@ function WinScreen({ score, onRestart }: { score: number; onRestart: () => void 
   return (
     <Overlay>
       <div className="flex flex-col items-center gap-6 text-center">
-        <div style={{ fontFamily: "'Press Start 2P',monospace" }}>
-          <div style={{ color: "#f48fb1", fontSize: 20, textShadow: "0 0 24px #f48fb1", lineHeight: 1.8 }}>YOU WIN!</div>
-          <div style={{ color: "#ffd54f", fontSize: 11, marginTop: 6 }}>Princess Saved!</div>
-          <div style={{ color: "#4fc3f7", fontSize: 9, marginTop: 16 }}>FINAL SCORE</div>
-          <div style={{ color: "#ffd54f", fontSize: 22, marginTop: 8, textShadow: "0 0 16px #ffd54f" }}>{String(score).padStart(6, "0")}</div>
+        <div style={{ fontFamily: "'VT323',monospace" }}>
+          <div style={{ color: "#f48fb1", fontSize: 30, textShadow: "0 0 24px #f48fb1", lineHeight: 1.8 }}>BẠN ĐÃ CHIẾN THẮNG!</div>
+          <div style={{ color: "#ffd54f", fontSize: 16, marginTop: 6 }}>Công chúa đã được giải cứu!</div>
+          <div style={{ color: "#4fc3f7", fontSize: 14, marginTop: 16 }}>ĐIỂM SỐ CHUNG CUỘC</div>
+          <div style={{ color: "#ffd54f", fontSize: 32, marginTop: 8, textShadow: "0 0 16px #ffd54f" }}>{String(score).padStart(6, "0")}</div>
         </div>
-        <PixelBtn onClick={onRestart} color="#f48fb1">▶ PLAY AGAIN</PixelBtn>
+        <PixelBtn onClick={onRestart} color="#f48fb1">▶ CHƠI LẠI</PixelBtn>
       </div>
     </Overlay>
   );
@@ -2042,13 +2043,13 @@ function LoseScreen({ score, onRestart }: { score: number; onRestart: () => void
   return (
     <Overlay>
       <div className="flex flex-col items-center gap-6 text-center">
-        <div style={{ fontFamily: "'Press Start 2P',monospace" }}>
-          <div style={{ color: "#ef5350", fontSize: 20, textShadow: "0 0 24px #ef5350", lineHeight: 1.8 }}>GAME OVER</div>
-          <div style={{ color: "#b0c4de", fontSize: 9, marginTop: 8 }}>The princess is still waiting...</div>
-          <div style={{ color: "#4fc3f7", fontSize: 9, marginTop: 16 }}>SCORE</div>
-          <div style={{ color: "#ffd54f", fontSize: 20, marginTop: 8 }}>{String(score).padStart(6, "0")}</div>
+        <div style={{ fontFamily: "'VT323',monospace" }}>
+          <div style={{ color: "#ef5350", fontSize: 30, textShadow: "0 0 24px #ef5350", lineHeight: 1.8 }}>TRÒ CHƠI KẾT THÚC</div>
+          <div style={{ color: "#b0c4de", fontSize: 14, marginTop: 8 }}>Công chúa vẫn đang đợi bạn giải cứu...</div>
+          <div style={{ color: "#4fc3f7", fontSize: 14, marginTop: 16 }}>ĐIỂM SỐ</div>
+          <div style={{ color: "#ffd54f", fontSize: 30, marginTop: 8 }}>{String(score).padStart(6, "0")}</div>
         </div>
-        <PixelBtn onClick={onRestart} color="#ef5350">▶ TRY AGAIN</PixelBtn>
+        <PixelBtn onClick={onRestart} color="#ef5350">▶ THỬ LẠI</PixelBtn>
       </div>
     </Overlay>
   );
@@ -2056,33 +2057,75 @@ function LoseScreen({ score, onRestart }: { score: number; onRestart: () => void
 
 function QuizOverlay({ quiz, onAnswer }: { quiz: QuizState; onAnswer: (i: number) => void }) {
   const q = quiz.question!;
-  const labels = ["", "⭐ EASY", "⭐⭐ MEDIUM", "⭐⭐⭐ HARD", "⭐⭐⭐⭐ EXPERT"];
+  const labels = ["", "⭐ DỄ", "⭐⭐ TRUNG BÌNH", "⭐⭐⭐ KHÓ", "⭐⭐⭐⭐ CHUYÊN GIA"];
   const colors = ["", "#a5d6a7", "#ffd54f", "#ff8a65", "#ef5350"];
   return (
     <Overlay>
-      <div className="flex flex-col gap-4 w-full max-w-sm px-4" style={{ fontFamily: "'Press Start 2P',monospace" }}>
-        <div className="border-2 border-[#ffd54f] p-4" style={{ background: "rgba(255,213,79,0.07)" }}>
-          <div style={{ color: colors[quiz.difficulty] || "#ef5350", fontSize: 8, marginBottom: 6 }}>{labels[quiz.difficulty] || "EXPERT"}</div>
-          <div style={{ color: "#4fc3f7", fontSize: 7, marginBottom: 6 }}>⚠ PAUSED — Answer to continue!</div>
-          <div style={{ color: "#e8f4f8", fontSize: 12, lineHeight: 1.9, whiteSpace: "pre-line" }}>{q.question}</div>
+      <div className="flex flex-col gap-5 w-full max-w-lg px-6" style={{ fontFamily: "'VT323',monospace" }}>
+        <div className="border-4 border-[#ffd54f] p-5 bg-[#060620]" style={{ boxShadow: "0 0 25px rgba(255,213,79,0.25)" }}>
+          <div style={{ color: colors[quiz.difficulty] || "#ef5350", fontSize: 18, marginBottom: 4 }}>{labels[quiz.difficulty] || "CHUYÊN GIA"}</div>
+          <div style={{ color: "#4fc3f7", fontSize: 14, marginBottom: 8 }}>⚠ TẠM DỪNG — Trả lời để tiếp tục!</div>
+          <div style={{ color: "#e8f4f8", fontSize: 26, lineHeight: 1.4, whiteSpace: "pre-line" }}>{q.question}</div>
         </div>
-        <div className="flex gap-2 text-center" style={{ fontSize: 6.5 }}>
-          <div className="flex-1 border border-[rgba(165,214,167,0.4)] py-2" style={{ color: "#a5d6a7", background: "rgba(165,214,167,0.06)" }}>
-            ✓ CORRECT<br /><span style={{ color: "#81c784" }}>Random Weapon!</span>
+        <div className="flex gap-3 text-center" style={{ fontSize: 13 }}>
+          <div className="flex-1 border-2 border-[rgba(165,214,167,0.5)] py-2.5" style={{ color: "#a5d6a7", background: "rgba(165,214,167,0.08)" }}>
+            ✓ ĐÚNG<br /><span style={{ color: "#81c784", fontSize: 11 }}>Nhận Vũ Khí!</span>
           </div>
-          <div className="flex-1 border border-[rgba(239,83,80,0.4)] py-2" style={{ color: "#ef9a9a", background: "rgba(239,83,80,0.06)" }}>
-            ✗ WRONG<br /><span style={{ color: "#ef5350" }}>Monster BUFFS!</span>
+          <div className="flex-1 border-2 border-[rgba(239,83,80,0.5)] py-2.5" style={{ color: "#ef9a9a", background: "rgba(239,83,80,0.08)" }}>
+            ✗ SAI<br /><span style={{ color: "#ef5350", fontSize: 11 }}>Quái Vật Mạnh Hơn!</span>
           </div>
         </div>
         <div className="grid grid-cols-2 gap-3">
           {q.options.map((opt, i) => (
             <button key={i} onClick={() => onAnswer(i)}
-              style={{ fontFamily: "'Press Start 2P',monospace", fontSize: 14, color: "#ffd54f", borderColor: "#ffd54f" }}
-              className="border-2 py-4 bg-transparent cursor-pointer hover:bg-[rgba(255,213,79,0.15)] active:scale-95 select-none transition-all">
+              style={{ fontFamily: "'VT323',monospace", fontSize: 24, color: "#ffd54f", borderColor: "#ffd54f" }}
+              className="border-2 py-3 bg-[#060620] cursor-pointer hover:bg-[rgba(255,213,79,0.18)] active:scale-95 select-none transition-all">
               {opt}
             </button>
           ))}
         </div>
+      </div>
+    </Overlay>
+  );
+}
+
+function HelpOverlay({ onClose }: { onClose: () => void }) {
+  return (
+    <Overlay>
+      <div className="flex flex-col items-center gap-4 text-left max-w-lg px-6 py-4 border-4 border-[#4fc3f7] bg-[#060620]"
+        style={{ fontFamily: "'VT323',monospace", color: "#b0c4de" }}>
+        <div className="text-center w-full" style={{ marginBottom: 4 }}>
+          <div style={{ color: "#ffd54f", fontSize: 18, textShadow: "0 0 10px #ffd54f", lineHeight: 1.6 }}>TOÁN HỌC PHIÊU LƯU</div>
+          <div style={{ color: "#4fc3f7", fontSize: 14, marginTop: 4 }}>GIỚI THIỆU &amp; HƯỚNG DẪN</div>
+        </div>
+
+        <div className="border-t-2 border-[rgba(79,195,247,0.3)] w-full my-1"></div>
+
+        <div style={{ fontSize: 11, lineHeight: 1.8 }}>
+          <div style={{ color: "#4fc3f7", marginBottom: 4, fontSize: 13 }}>✦ GIỚI THIỆU TRÒ CHƠI</div>
+          <p style={{ marginBottom: 12 }}>
+            Chào mừng bạn đến với Math Adventure! Đây là game đi cảnh 2D kết hợp giải toán. Hãy vượt qua thử thách để cứu Công chúa!
+          </p>
+
+          <div style={{ color: "#4fc3f7", marginBottom: 4, fontSize: 13 }}>✦ CÁCH ĐIỀU KHIỂN</div>
+          <ul style={{ marginBottom: 12, listStyleType: "square", paddingLeft: 12 }}>
+            <li><b style={{ color: "#ffd54f" }}>Di chuyển:</b> Dùng phím <b style={{ color: "#fff" }}>WASD</b> hoặc các phím mũi tên.</li>
+            <li><b style={{ color: "#ffd54f" }}>Nhảy:</b> Phím <b style={{ color: "#fff" }}>SPACE</b> (khoảng trắng) hoặc phím <b style={{ color: "#fff" }}>W</b>.</li>
+            <li><b style={{ color: "#ffd54f" }}>Cúi người / Rơi nhanh:</b> Phím <b style={{ color: "#fff" }}>S</b>.</li>
+            <li><b style={{ color: "#ffd54f" }}>Tấn công:</b> <b style={{ color: "#fff" }}>CLICK CHUỘT TRÁI</b> (khi được trang bị vũ khí).</li>
+          </ul>
+
+          <div style={{ color: "#4fc3f7", marginBottom: 4, fontSize: 13 }}>✦ CƠ CHẾ ĐẶC BIỆT</div>
+          <ul style={{ listStyleType: "square", paddingLeft: 12 }}>
+            <li>Nhảy húc đầu vào <b style={{ color: "#ffd54f" }}>Khối câu hỏi (?)</b> để kích hoạt bài kiểm tra Toán học.</li>
+            <li><b style={{ color: "#a5d6a7" }}>TRẢ LỜI ĐÚNG:</b> Được hóa thân thành nhân vật có vũ khí (Chiến binh ⚔️ hoặc Cung thủ 🏹) để gây sát thương tiêu diệt quái vật.</li>
+            <li><b style={{ color: "#ef9a9a" }}>TRẢ LỜI SAI:</b> Không gây được sát thương và quái vật sẽ bị <b style={{ color: "#ef5350" }}>BUFF chỉ số</b> chạy nhanh hơn, mạnh hơn!</li>
+          </ul>
+        </div>
+
+        <div className="border-t-2 border-[rgba(79,195,247,0.3)] w-full my-1"></div>
+
+        <PixelBtn onClick={onClose} color="#4fc3f7">▶ QUAY LẠI GAME</PixelBtn>
       </div>
     </Overlay>
   );
@@ -2094,12 +2137,13 @@ function MobileBtn({ label, keysRef, keyName }: { label: string; keysRef: React.
       onPointerDown={() => keysRef.current.add(keyName)}
       onPointerUp={() => keysRef.current.delete(keyName)}
       onPointerLeave={() => keysRef.current.delete(keyName)}
-      style={{ fontFamily: "'Press Start 2P',monospace", fontSize: 14, color: "#4fc3f7", borderColor: "#4fc3f7" }}
+      style={{ fontFamily: "'VT323',monospace", fontSize: 20, color: "#4fc3f7", borderColor: "#4fc3f7" }}
       className="w-14 h-14 border-2 bg-transparent active:bg-[rgba(79,195,247,0.2)] select-none touch-none">
       {label}
     </button>
   );
 }
+
 
 // ─── Main App ─────────────────────────────────────────────────────────────────
 function makeInitPlayer(): Player {
@@ -2120,6 +2164,7 @@ export default function App() {
   const [screen, setScreen] = useState<typeof stateRef.current>("start");
   const [quiz, setQuiz] = useState<QuizState>({ active: false, question: null, monsterId: null, blockId: null, difficulty: 1 });
   const [score, setScore] = useState(0);
+  const [showHelp, setShowHelp] = useState(false);
 
   const playerRef = useRef<Player>(makeInitPlayer());
   const { monsters: initM, blocks: initB } = makeMonstersAndBlocks();
@@ -2741,16 +2786,21 @@ export default function App() {
   // ── RAF ───────────────────────────────────────────────────────────────────
   useEffect(() => {
     cancelAnimationFrame(rafRef.current);
-    if (screen === "playing") rafRef.current = requestAnimationFrame(loop);
+    if (screen === "playing" && !showHelp) rafRef.current = requestAnimationFrame(loop);
     else render(performance.now());
     return () => cancelAnimationFrame(rafRef.current);
-  }, [screen, loop, render]);
+  }, [screen, showHelp, loop, render]);
 
   // ── JSX ───────────────────────────────────────────────────────────────────
   return (
-    <div className="size-full flex flex-col items-center justify-center min-h-screen"
-      style={{ background: "#060620", fontFamily: "'Press Start 2P',monospace" }}>
-      <div className="relative" style={{ width: CW, maxWidth: "100vw" }}>
+    <div className="size-full flex flex-col items-center justify-center min-h-screen py-4"
+      style={{ background: "#060620", fontFamily: "'VT323',monospace" }}>
+      <div className="relative" style={{
+        width: "calc(100vw - 200px)",
+        maxWidth: "calc((100vh - 220px) * 16 / 9)",
+        aspectRatio: "16 / 9",
+        minWidth: "min(320px, 100vw - 40px)"
+      }}>
         <canvas ref={canvasRef} width={CW} height={CH}
           style={{
             display: "block", width: "100%", imageRendering: "pixelated", cursor: "crosshair",
@@ -2758,10 +2808,41 @@ export default function App() {
             boxShadow: "0 0 40px rgba(79,195,247,0.2),0 0 80px rgba(79,195,247,0.08)"
           }}
         />
+
+        {/* Question Mark Button */}
+        <button
+          onClick={() => setShowHelp(true)}
+          style={{
+            position: "absolute",
+            top: "12px",
+            right: "12px",
+            width: "28px",
+            height: "28px",
+            borderRadius: "50%",
+            border: "2px solid #4fc3f7",
+            background: "rgba(6,6,32,0.8)",
+            color: "#4fc3f7",
+            fontFamily: "'VT323', monospace",
+            fontSize: "16px",
+            cursor: "pointer",
+            zIndex: 40,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            boxShadow: "0 0 8px rgba(79,195,247,0.4)",
+            transition: "all 0.15s"
+          }}
+          className="hover:bg-[#4fc3f7] hover:text-[#060620] hover:scale-105 active:scale-95 select-none"
+          title="Hướng dẫn chơi game"
+        >
+          ?
+        </button>
+
         {screen === "start" && <StartScreen onStart={startGame} />}
         {screen === "win" && <WinScreen score={score} onRestart={startGame} />}
         {screen === "lose" && <LoseScreen score={score} onRestart={startGame} />}
         {quiz.active && quiz.question && <QuizOverlay quiz={quiz} onAnswer={handleAnswer} />}
+        {showHelp && <HelpOverlay onClose={() => setShowHelp(false)} />}
       </div>
 
       {/* Mobile controls */}
@@ -2773,14 +2854,14 @@ export default function App() {
         </div>
         <MobileBtn label="→" keysRef={keysRef} keyName="ArrowRight" />
         <button onPointerDown={doAttack}
-          style={{ fontFamily: "'Press Start 2P',monospace", fontSize: 10, color: "#ffd54f", borderColor: "#ffd54f" }}
+          style={{ fontFamily: "'VT323',monospace", fontSize: 14, color: "#ffd54f", borderColor: "#ffd54f" }}
           className="w-16 h-16 border-2 bg-transparent active:bg-[rgba(255,213,79,0.2)] select-none touch-none ml-3">
-          ATK
+          TẤN CÔNG
         </button>
       </div>
 
-      <p style={{ color: "rgba(79,195,247,0.4)", fontSize: 6.5, marginTop: 8 }}>
-        WASD / ARROWS: MOVE  •  W / SPACE: JUMP  •  S: CROUCH  •  CLICK: ATTACK
+      <p style={{ color: "rgba(79,195,247,0.4)", fontSize: 10, marginTop: 8 }}>
+        WASD / PHÍM MŨI TÊN: DI CHUYỂN  •  W / SPACE: NHẢY  •  S: CÚI NGƯỜI / RƠI NHANH  •  CLICK CHUỘT: TẤN CÔNG
       </p>
     </div>
   );
