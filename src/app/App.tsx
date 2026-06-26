@@ -31,6 +31,11 @@ import ratRunSrc   from "@/imports/rat-run.png";
 import ratAtkSrc   from "@/imports/rat-attack.png";
 import ratDeathSrc from "@/imports/rat-death.png";
 import ratHurtSrc  from "@/imports/rat-hurt.png";
+import mimicIdleSrc   from "@/imports/mimic-idle.png";
+import mimicWalkSrc   from "@/imports/mimic-walk.png";
+import mimicAttackSrc from "@/imports/mimic-attack-1.png";
+import mimicDeathSrc  from "@/imports/mimic-death.png";
+import mimicHurtSrc   from "@/imports/mimic-hurt.png";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const CW = 800;
@@ -50,7 +55,7 @@ const DRAW_SZ = 80;
 export type WeaponType   = "none" | "archer" | "warrior";
 type AnimState           = "idle" | "run" | "shoot" | "attack1" | "attack2" | "guard";
 type MonsterAnimState    = "idle" | "run" | "attack" | "hurt" | "death";
-type MonsterType         = "rat" | "bat" | "goblin" | "wraith";
+type MonsterType         = "rat" | "bat" | "goblin" | "mimic";
 
 interface SpriteImages { [key: string]: HTMLImageElement }
 
@@ -246,6 +251,9 @@ const BAT_DRAW_W   = 80;
 const BAT_DRAW_H   = 80;
 const RAT_DRAW_W   = 72;   // 2.25x scale
 const RAT_DRAW_H   = 72;
+const MIMIC_FRAME_SZ = 146;
+const MIMIC_DRAW_W   = 116;
+const MIMIC_DRAW_H   = 116;
 
 const RAT_ANIM: Record<MonsterAnimState, { key: string; frames: number; tickRate: number; loop: boolean }> = {
   idle:   { key: "ratIdle",   frames: 6, tickRate: 9,  loop: true  },
@@ -253,6 +261,14 @@ const RAT_ANIM: Record<MonsterAnimState, { key: string; frames: number; tickRate
   attack: { key: "ratAtk",    frames: 6, tickRate: 5,  loop: false },
   hurt:   { key: "ratHurt",   frames: 1, tickRate: 15, loop: false },
   death:  { key: "ratDeath",  frames: 6, tickRate: 7,  loop: false },
+};
+
+const MIMIC_ANIM: Record<MonsterAnimState, { key: string; frames: number; tickRate: number; loop: boolean }> = {
+  idle:   { key: "mimicIdle",   frames: 9,  tickRate: 7,  loop: true  },
+  run:    { key: "mimicWalk",   frames: 6,  tickRate: 6,  loop: true  },
+  attack: { key: "mimicAttack", frames: 14, tickRate: 4,  loop: false },
+  hurt:   { key: "mimicHurt",   frames: 3,  tickRate: 7,  loop: false },
+  death:  { key: "mimicDeath",  frames: 6,  tickRate: 8,  loop: false },
 };
 
 // ─── Cloud positions (world x, screen y, parallax speed, scale, image key) ───
@@ -315,11 +331,11 @@ const MTYPE_SIZE: Record<MonsterType, [number, number]> = {
   rat:    [36, 36],
   bat:    [52, 38], // wider wingspan hitbox
   goblin: [26, 30],
-  wraith: [36, 46],
+  mimic:  [42, 40],
 };
 
 function makeMonstersAndBlocks() {
-  const TYPE_POOL: MonsterType[] = ["rat","bat","goblin","wraith","rat","bat","goblin","wraith"];
+  const TYPE_POOL: MonsterType[] = ["rat","bat","goblin","mimic","rat","bat","goblin","mimic"];
   const types = shuffle([...TYPE_POOL]) as MonsterType[];
 
   const monsters: Monster[] = MONSTER_DEFS.map((d, i) => {
@@ -1168,6 +1184,50 @@ function drawBatMonster(ctx: CanvasRenderingContext2D, m: Monster, sprites: Spri
   ctx.shadowBlur = 0; ctx.restore();
 }
 
+// ─── Mimic sprite draw ────────────────────────────────────────────────────────
+function drawMimicMonster(ctx: CanvasRenderingContext2D, m: Monster, sprites: SpriteImages) {
+  const cfg = MIMIC_ANIM[m.animState];
+  const img = sprites[cfg.key];
+  const cx = m.x + m.w / 2;
+  const drawX = cx - MIMIC_DRAW_W / 2;
+  const drawY = m.y + m.h - MIMIC_DRAW_H + 24;
+  const frameIdx = Math.min(m.animFrame, cfg.frames - 1);
+
+  ctx.save();
+  if (m.dir < 0) {
+    ctx.translate(cx, 0);
+    ctx.scale(-1, 1);
+    ctx.translate(-cx, 0);
+  }
+  if (m.buffed && !m.dying) {
+    ctx.shadowColor = "#d65f8f";
+    ctx.shadowBlur = 18;
+  }
+
+  if (img && img.complete && img.naturalWidth > 0) {
+    ctx.drawImage(
+      img,
+      frameIdx * MIMIC_FRAME_SZ, 0,
+      MIMIC_FRAME_SZ, MIMIC_FRAME_SZ,
+      drawX, drawY,
+      MIMIC_DRAW_W, MIMIC_DRAW_H
+    );
+  } else {
+    ctx.fillStyle = m.buffed ? "#8f3f64" : "#6d5565";
+    ctx.fillRect(drawX + 28, drawY + 48, MIMIC_DRAW_W - 56, MIMIC_DRAW_H - 52);
+  }
+
+  if (m.hitFlash > 0) {
+    ctx.globalAlpha = (m.hitFlash / 10) * 0.55;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(drawX, drawY, MIMIC_DRAW_W, MIMIC_DRAW_H);
+    ctx.globalAlpha = 1;
+  }
+
+  ctx.shadowBlur = 0;
+  ctx.restore();
+}
+
 // ─── Procedural monster draw functions ───────────────────────────────────────
 function drawSkeletonMonster(ctx: CanvasRenderingContext2D, m: Monster, t: number) {
   const { x, y, w, h, buffed, hitFlash } = m;
@@ -1412,8 +1472,8 @@ function drawMonster(ctx: CanvasRenderingContext2D, m: Monster, t: number, sprit
   if (!m.alive && !m.dying) return;
 
   // Dying fade-out for procedural monsters
-  // Bat has its own fade; wraith/goblin fade on death; rat uses sprite
-  const dyingAlpha = (m.dying && m.monsterType !== "rat" && m.monsterType !== "bat")
+  // Bat/rat/mimic use sprite deaths; goblin fades on death.
+  const dyingAlpha = (m.dying && m.monsterType !== "rat" && m.monsterType !== "bat" && m.monsterType !== "mimic")
     ? Math.max(0, 1 - m.animFrame / RAT_ANIM.death.frames)
     : 1;
 
@@ -1442,10 +1502,10 @@ function drawMonster(ctx: CanvasRenderingContext2D, m: Monster, t: number, sprit
     ctx.shadowBlur=0; ctx.restore();
   } else if (m.monsterType === "bat") {
     drawBatMonster(ctx, m, sprites);
+  } else if (m.monsterType === "mimic") {
+    drawMimicMonster(ctx, m, sprites);
   } else if (m.monsterType === "goblin") {
     drawGoblinMonster(ctx, m, t);
-  } else if (m.monsterType === "wraith") {
-    drawWraithMonster(ctx, m, t);
   }
 
   ctx.globalAlpha = 1;
@@ -1929,6 +1989,11 @@ export default function App() {
       ["ratAtk",       ratAtkSrc       as string],
       ["ratDeath",     ratDeathSrc     as string],
       ["ratHurt",      ratHurtSrc      as string],
+      ["mimicIdle",    mimicIdleSrc    as string],
+      ["mimicWalk",    mimicWalkSrc    as string],
+      ["mimicAttack",  mimicAttackSrc  as string],
+      ["mimicDeath",   mimicDeathSrc   as string],
+      ["mimicHurt",    mimicHurtSrc    as string],
     ];
     entries.forEach(([key, src]) => {
       const img = new Image();
@@ -2034,7 +2099,7 @@ export default function App() {
           if (!m.dying) { m.dying = true; m.animState = "death"; m.animFrame = 0; m.animFrameTimer = 0; }
           scoreRef.current += 150 * (m.buffCount + 1);
           setScore(scoreRef.current);
-          const dc1=m.monsterType==="bat"?"#5a0808":m.monsterType==="goblin"?"#80c030":m.monsterType==="wraith"?"#9020cc":"#ef5350";
+          const dc1=m.monsterType==="bat"?"#5a0808":m.monsterType==="goblin"?"#80c030":m.monsterType==="mimic"?"#9b6f86":"#ef5350";
           spawnParticles(particlesRef.current, m.x+m.w/2, m.y+m.h/2, 14, dc1, 4.5);
           spawnParticles(particlesRef.current, m.x+m.w/2, m.y+m.h/2, 6, "#ffffff", 2, 0.7, false);
         }
@@ -2163,7 +2228,7 @@ export default function App() {
           alive = false;
           scoreRef.current += 120 * (m.buffCount+1);
           setScore(scoreRef.current);
-          const dc2=m.monsterType==="bat"?"#5a0808":m.monsterType==="goblin"?"#80c030":m.monsterType==="wraith"?"#9020cc":"#ef5350";
+          const dc2=m.monsterType==="bat"?"#5a0808":m.monsterType==="goblin"?"#80c030":m.monsterType==="mimic"?"#9b6f86":"#ef5350";
           spawnParticles(particlesRef.current, m.x+m.w/2, m.y+m.h/2, 12, dc2, 4);
           spawnParticles(particlesRef.current, m.x+m.w/2, m.y+m.h/2, 5, "#ffffff", 1.8, 0.6, false);
         }
@@ -2188,6 +2253,14 @@ export default function App() {
               m.y = Math.min(m.y + 4, GROUND_Y - m.h);
             }
             if (m.animFrame >= 12) m.alive = false;
+          }
+        } else if (m.monsterType === "mimic") {
+          const cfg = MIMIC_ANIM.death;
+          m.animFrameTimer++;
+          if (m.animFrameTimer >= cfg.tickRate) {
+            m.animFrameTimer = 0;
+            m.animFrame++;
+            if (m.animFrame >= cfg.frames) m.alive = false;
           }
         } else {
           m.animFrameTimer++;
@@ -2290,7 +2363,7 @@ export default function App() {
         m.animState = targetAnim; m.animFrame = 0; m.animFrameTimer = 0;
       }
 
-      // Advance animation frame — bat uses different frame counts
+      // Advance animation frame — sprite monsters use their own frame counts
       if (m.monsterType === "bat") {
         const batFrames = { idle:11, run:11, attack:11, hurt:3, death:12 };
         const batRate   = { idle:4,  run:4,  attack:4,  hurt:5, death:6  };
@@ -2305,6 +2378,18 @@ export default function App() {
             if (m.animState === "attack" || m.animState === "hurt") {
               m.animState = "run"; m.animFrame = 0;
             }
+          }
+        }
+      } else if (m.monsterType === "mimic") {
+        const cfg = MIMIC_ANIM[m.animState];
+        m.animFrameTimer++;
+        if (m.animFrameTimer >= cfg.tickRate) {
+          m.animFrameTimer = 0;
+          m.animFrame++;
+          if (m.animFrame >= cfg.frames) {
+            m.animFrame = cfg.loop ? 0 : cfg.frames - 1;
+            if (m.animState === "attack") { m.animState = "run"; m.animFrame = 0; }
+            if (m.animState === "hurt")   { m.animState = "run"; m.animFrame = 0; }
           }
         }
       } else {
