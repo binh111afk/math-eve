@@ -1,46 +1,48 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 
 // ─── Sprite sheet imports ─────────────────────────────────────────────────────
-import archerIdleSrc   from "@/imports/Archer_Idle.png";
-import archerRunSrc    from "@/imports/Archer_Run.png";
-import archerShootSrc  from "@/imports/Archer_Shoot.png";
-import arrowSrc        from "@/imports/Arrow.png";
-import warriorIdleSrc  from "@/imports/Warrior_Idle.png";
-import warriorRunSrc   from "@/imports/Warrior_Run.png";
-import warriorAtk1Src  from "@/imports/Warrior_Attack1.png";
-import warriorAtk2Src  from "@/imports/Warrior_Attack2.png";
-import warriorGuardSrc from "@/imports/Warrior_Guard.png";
+import archerIdleSrc from "@/imports/Archer_Idle.png";
+import archerRunSrc from "@/imports/Archer_Run.png";
+import archerShootSrc from "@/imports/Archer_Shoot.png";
+import arrowSrc from "@/imports/Arrow.png";
+import heroKnightSrc from "@/imports/HeroKnight.png";
+import heroKnightBlockSrc from "@/imports/HeroKnight_BlockNoEffect.png";
+import heroKnightDeathSrc from "@/imports/HeroKnight_DeathNoBlood.png";
+import heroNoWeaponIdleSrc from "@/imports/HeroNoWeapon_Idle.png";
+import heroNoWeaponRunSrc from "@/imports/HeroNoWeapon_Run.png";
+import heroNoWeaponJumpSrc from "@/imports/HeroNoWeapon_Jump.png";
+import heroNoWeaponFallSrc from "@/imports/HeroNoWeapon_Fall.png";
 
 // ─── Terrain / decoration imports ────────────────────────────────────────────
-import rock1Src      from "@/imports/Rock1.png";
-import rock2Src      from "@/imports/Rock2.png";
-import rock3Src      from "@/imports/Rock3.png";
-import rock4Src      from "@/imports/Rock4.png";
-import cloud01Src    from "@/imports/Clouds_01.png";
-import cloud03Src    from "@/imports/Clouds_03.png";
-import cloud04Src    from "@/imports/Clouds_04.png";
-import tilemapSrc    from "@/imports/Tilemap_color1.png";
-import batFlySrc       from "@/imports/fly.png";
-import batAttackSrc    from "@/imports/attack.png";
+import rock1Src from "@/imports/Rock1.png";
+import rock2Src from "@/imports/Rock2.png";
+import rock3Src from "@/imports/Rock3.png";
+import rock4Src from "@/imports/Rock4.png";
+import cloud01Src from "@/imports/Clouds_01.png";
+import cloud03Src from "@/imports/Clouds_03.png";
+import cloud04Src from "@/imports/Clouds_04.png";
+import tilemapSrc from "@/imports/Tilemap_color1.png";
+import batFlySrc from "@/imports/fly.png";
+import batAttackSrc from "@/imports/attack.png";
 import batFlyToFallSrc from "@/imports/fly-to-fall.png";
-import batFallSrc      from "@/imports/fall.png";
-import batHurtSrc      from "@/imports/hurt.png";
-import batDeathSrc     from "@/imports/death.png";
-import ratIdleSrc  from "@/imports/rat-idle.png";
-import ratRunSrc   from "@/imports/rat-run.png";
-import ratAtkSrc   from "@/imports/rat-attack.png";
+import batFallSrc from "@/imports/fall.png";
+import batHurtSrc from "@/imports/hurt.png";
+import batDeathSrc from "@/imports/death.png";
+import ratIdleSrc from "@/imports/rat-idle.png";
+import ratRunSrc from "@/imports/rat-run.png";
+import ratAtkSrc from "@/imports/rat-attack.png";
 import ratDeathSrc from "@/imports/rat-death.png";
-import ratHurtSrc  from "@/imports/rat-hurt.png";
-import mimicIdleSrc   from "@/imports/mimic-idle.png";
-import mimicWalkSrc   from "@/imports/mimic-walk.png";
+import ratHurtSrc from "@/imports/rat-hurt.png";
+import mimicIdleSrc from "@/imports/mimic-idle.png";
+import mimicWalkSrc from "@/imports/mimic-walk.png";
 import mimicAttackSrc from "@/imports/mimic-attack-1.png";
-import mimicDeathSrc  from "@/imports/mimic-death.png";
-import mimicHurtSrc   from "@/imports/mimic-hurt.png";
-import slimeIdleSrc   from "@/imports/slime-idle.png";
-import slimeWalkSrc   from "@/imports/slime-walk.png";
+import mimicDeathSrc from "@/imports/mimic-death.png";
+import mimicHurtSrc from "@/imports/mimic-hurt.png";
+import slimeIdleSrc from "@/imports/slime-idle.png";
+import slimeWalkSrc from "@/imports/slime-walk.png";
 import slimeAttackSrc from "@/imports/slime-attack.png";
-import slimeDeathSrc  from "@/imports/slime-death.png";
-import slimeHurtSrc   from "@/imports/slime-hurt.png";
+import slimeDeathSrc from "@/imports/slime-death.png";
+import slimeHurtSrc from "@/imports/slime-hurt.png";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const CW = 800;
@@ -51,18 +53,20 @@ const PLAYER_SPEED = 4.5;
 const MAP_W = 6400;
 const GROUND_Y = CH - 60;
 
-// Sprite sheet: all characters use 192×192 per frame
-const FRAME_SZ = 192;
-// Rendered size in the game canvas
-const DRAW_SZ = 80;
-
 // ─── Types ────────────────────────────────────────────────────────────────────
-export type WeaponType   = "none" | "archer" | "warrior";
-type AnimState           = "idle" | "run" | "shoot" | "attack1" | "attack2" | "guard";
-type MonsterAnimState    = "idle" | "run" | "attack" | "hurt" | "death";
-type MonsterType         = "rat" | "bat" | "slime" | "mimic";
+export type WeaponType = "none" | "archer" | "warrior";
+type AnimState = "idle" | "run" | "shoot" | "attack1" | "attack2" | "guard" | "jump" | "fall";
+type MonsterAnimState = "idle" | "run" | "attack" | "hurt" | "death";
+type MonsterType = "rat" | "bat" | "slime" | "mimic";
 
 interface SpriteImages { [key: string]: HTMLImageElement }
+interface PlayerSpriteMeta {
+  frameW: number; frameH: number; row: number; colOffset?: number;
+  sourceX?: number; sourceY?: number; strideX?: number;
+  drawW: number; drawH: number; footOffset: number;
+  framesPerRow?: number;
+  rowStrideY?: number;
+}
 
 interface Player {
   x: number; y: number; vx: number; vy: number;
@@ -126,31 +130,87 @@ interface QuizState {
 // ─── Sprite animation config ──────────────────────────────────────────────────
 // tickRate = game-loop ticks per animation frame (60fps base)
 const ANIM_CFG: Record<WeaponType, Partial<Record<AnimState, { frames: number; tickRate: number }>>> = {
-  none: {},
+  none: {
+    idle: { frames: 6, tickRate: 8 },
+    run: { frames: 8, tickRate: 5 },
+    jump: { frames: 6, tickRate: 6 },
+    fall: { frames: 6, tickRate: 6 },
+    guard: { frames: 6, tickRate: 8 },
+  },
   archer: {
-    idle:  { frames: 6, tickRate: 7 },
-    run:   { frames: 4, tickRate: 5 },
-    shoot: { frames: 8, tickRate: 4 }, // 8f × 4t = 32t ≈ 0.53s
+    idle: { frames: 6, tickRate: 7 },
+    run: { frames: 4, tickRate: 5 },
+    shoot: { frames: 8, tickRate: 4 },
+    jump: { frames: 6, tickRate: 7 },
+    fall: { frames: 6, tickRate: 7 },
   },
   warrior: {
-    idle:    { frames: 8, tickRate: 7 },
-    run:     { frames: 6, tickRate: 5 },
-    attack1: { frames: 4, tickRate: 4 }, // 4f × 4t = 16t ≈ 0.27s
-    attack2: { frames: 4, tickRate: 4 },
-    guard:   { frames: 6, tickRate: 7 },
+    idle: { frames: 8, tickRate: 7 },
+    run: { frames: 10, tickRate: 4 },
+    attack1: { frames: 6, tickRate: 4 },
+    attack2: { frames: 6, tickRate: 4 },
+    guard: { frames: 5, tickRate: 7 },
+    jump: { frames: 8, tickRate: 7 },
+    fall: { frames: 8, tickRate: 7 },
   },
 };
 
 // Which key in SpriteImages to use per (weapon, animState)
 const SPRITE_KEY: Record<WeaponType, Partial<Record<AnimState, string>>> = {
-  none:    {},
-  archer:  { idle: "archerIdle", run: "archerRun", shoot: "archerShoot" },
-  warrior: { idle: "warriorIdle", run: "warriorRun", attack1: "warriorAtk1", attack2: "warriorAtk2", guard: "warriorGuard" },
+  none: {
+    idle: "heroNoWeaponIdle",
+    run: "heroNoWeaponRun",
+    jump: "heroNoWeaponJump",
+    fall: "heroNoWeaponFall",
+    guard: "heroNoWeaponIdle",
+  },
+  archer: {
+    idle: "archerIdle",
+    run: "archerRun",
+    shoot: "archerShoot",
+    jump: "archerIdle",
+    fall: "archerIdle",
+  },
+  warrior: {
+    idle: "heroKnight",
+    run: "heroKnight",
+    attack1: "heroKnight",
+    attack2: "heroKnight",
+    guard: "heroKnightBlock",
+    jump: "heroKnight",
+    fall: "heroKnight",
+  },
+};
+
+const PLAYER_SPRITE_META: Record<WeaponType, Partial<Record<AnimState, PlayerSpriteMeta>>> = {
+  none: {
+    idle: { frameW: 170, frameH: 461, row: 0, sourceX: 0, sourceY: 40, strideX: 170, drawW: 72, drawH: 90, footOffset: 0 },
+    run: { frameW: 256, frameH: 359, row: 0, sourceX: 0, sourceY: 87, strideX: 256, drawW: 72, drawH: 90, footOffset: 0, framesPerRow: 4, rowStrideY: 512 },
+    jump: { frameW: 170, frameH: 452, row: 0, sourceX: 0, sourceY: 230, strideX: 170, drawW: 72, drawH: 90, footOffset: 0 },
+    fall: { frameW: 170, frameH: 246, row: 0, sourceX: 0, sourceY: 389, strideX: 170, drawW: 72, drawH: 90, footOffset: 0 },
+    guard: { frameW: 170, frameH: 461, row: 0, sourceX: 0, sourceY: 40, strideX: 170, drawW: 72, drawH: 90, footOffset: 0 },
+  },
+  archer: {
+    idle: { frameW: 192, frameH: 192, row: 0, drawW: 80, drawH: 80, footOffset: 8 },
+    run: { frameW: 192, frameH: 192, row: 0, drawW: 80, drawH: 80, footOffset: 8 },
+    shoot: { frameW: 192, frameH: 192, row: 0, drawW: 80, drawH: 80, footOffset: 8 },
+    jump: { frameW: 192, frameH: 192, row: 0, drawW: 80, drawH: 80, footOffset: 8 },
+    fall: { frameW: 192, frameH: 192, row: 0, drawW: 80, drawH: 80, footOffset: 8 },
+  },
+  warrior: {
+    idle: { frameW: 100, frameH: 55, row: 0, drawW: 132, drawH: 73, footOffset: 9 },
+    run: { frameW: 100, frameH: 55, row: 1, drawW: 132, drawH: 73, footOffset: 9 },
+    attack1: { frameW: 100, frameH: 55, row: 2, drawW: 142, drawH: 78, footOffset: 9 },
+    attack2: { frameW: 100, frameH: 55, row: 3, drawW: 142, drawH: 78, footOffset: 9 },
+    guard: { frameW: 100, frameH: 55, row: 0, drawW: 132, drawH: 73, footOffset: 9 },
+    jump: { frameW: 100, frameH: 55, row: 0, drawW: 132, drawH: 73, footOffset: 9 },
+    fall: { frameW: 100, frameH: 55, row: 0, drawW: 132, drawH: 73, footOffset: 9 },
+  },
 };
 
 const WEAPON_META: Record<Exclude<WeaponType, "none">, { label: string; color: string; cooldown: number }> = {
-  archer:  { label: "ARCHER  🏹", color: "#a5d6a7", cooldown: 36 },
-  warrior: { label: "WARRIOR ⚔️",  color: "#ffd54f", cooldown: 20 },
+  archer: { label: "ARCHER  🏹", color: "#a5d6a7", cooldown: 36 },
+  warrior: { label: "WARRIOR ⚔️", color: "#ffd54f", cooldown: 20 },
 };
 
 // ─── Public API ───────────────────────────────────────────────────────────────
@@ -163,7 +223,7 @@ export function getRandomWeapon(): Exclude<WeaponType, "none"> {
 function rnd(min: number, max: number) { return Math.floor(Math.random() * (max - min + 1)) + min; }
 function shuffle<T>(arr: T[]): T[] {
   const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) { const j = rnd(0, i); [a[i], a[j]] = [a[j], a[i]]; }
+  for (let i = a.length - 1; i > 0; i--) { const j = rnd(0, i);[a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
 function makeOptions(ans: number, spread = 5): string[] {
@@ -174,171 +234,171 @@ function makeOptions(ans: number, spread = 5): string[] {
 
 function generateQuestion(difficulty: number): QuizQuestion {
   if (difficulty === 1) {
-    const op = rnd(0,1) ? "+" : "-";
-    const a = rnd(8,25), b = rnd(1, op==="-" ? a : 15);
-    const ans = op==="+" ? a+b : a-b;
+    const op = rnd(0, 1) ? "+" : "-";
+    const a = rnd(8, 25), b = rnd(1, op === "-" ? a : 15);
+    const ans = op === "+" ? a + b : a - b;
     const opts = makeOptions(ans, 4);
-    return { question:`${a} ${op} ${b} = ?`, options:opts, correctIndex:opts.indexOf(String(ans)) };
+    return { question: `${a} ${op} ${b} = ?`, options: opts, correctIndex: opts.indexOf(String(ans)) };
   }
   if (difficulty === 2) {
-    if (rnd(0,1)) {
-      const a=rnd(2,9), b=rnd(2,9), ans=a*b;
-      const opts=makeOptions(ans,6);
-      return { question:`${a} × ${b} = ?`, options:opts, correctIndex:opts.indexOf(String(ans)) };
+    if (rnd(0, 1)) {
+      const a = rnd(2, 9), b = rnd(2, 9), ans = a * b;
+      const opts = makeOptions(ans, 6);
+      return { question: `${a} × ${b} = ?`, options: opts, correctIndex: opts.indexOf(String(ans)) };
     }
-    const b=rnd(2,9), ans=rnd(2,9), a=b*ans;
-    const opts=makeOptions(ans,3);
-    return { question:`${a} ÷ ${b} = ?`, options:opts, correctIndex:opts.indexOf(String(ans)) };
+    const b = rnd(2, 9), ans = rnd(2, 9), a = b * ans;
+    const opts = makeOptions(ans, 3);
+    return { question: `${a} ÷ ${b} = ?`, options: opts, correctIndex: opts.indexOf(String(ans)) };
   }
   if (difficulty === 3) {
-    const t=rnd(0,2);
-    if (t===0) { const x=rnd(4,15), a=rnd(5,20), b=x+a; const opts=makeOptions(x,3); return { question:`x + ${a} = ${b}\nx = ?`, options:opts, correctIndex:opts.indexOf(String(x)) }; }
-    if (t===1) { const base=rnd(2,5), exp=rnd(2,3), ans=Math.pow(base,exp); const opts=makeOptions(ans,5); return { question:`${base}^${exp} = ?`, options:opts, correctIndex:opts.indexOf(String(ans)) }; }
-    const a=rnd(2,7), b=rnd(2,7), c=rnd(1,9), ans=a*b+c; const opts=makeOptions(ans,5);
-    return { question:`${a} × ${b} + ${c} = ?`, options:opts, correctIndex:opts.indexOf(String(ans)) };
+    const t = rnd(0, 2);
+    if (t === 0) { const x = rnd(4, 15), a = rnd(5, 20), b = x + a; const opts = makeOptions(x, 3); return { question: `x + ${a} = ${b}\nx = ?`, options: opts, correctIndex: opts.indexOf(String(x)) }; }
+    if (t === 1) { const base = rnd(2, 5), exp = rnd(2, 3), ans = Math.pow(base, exp); const opts = makeOptions(ans, 5); return { question: `${base}^${exp} = ?`, options: opts, correctIndex: opts.indexOf(String(ans)) }; }
+    const a = rnd(2, 7), b = rnd(2, 7), c = rnd(1, 9), ans = a * b + c; const opts = makeOptions(ans, 5);
+    return { question: `${a} × ${b} + ${c} = ?`, options: opts, correctIndex: opts.indexOf(String(ans)) };
   }
-  const t=rnd(0,2);
-  if (t===0) { const a=rnd(3,8),b=rnd(3,8),c=rnd(1,5),ans=a*b-c; const opts=makeOptions(ans,6); return { question:`${a} × ${b} − ${c} = ?`, options:opts, correctIndex:opts.indexOf(String(ans)) }; }
-  if (t===1) { const x=rnd(3,12),a=rnd(2,5),b=rnd(1,20),lhs=a*x+b; const opts=makeOptions(x,4); return { question:`${a}x + ${b} = ${lhs}\nx = ?`, options:opts, correctIndex:opts.indexOf(String(x)) }; }
-  const c=rnd(5,15),a=rnd(3,10),b=rnd(3,10),total=a+b+c; const opts=makeOptions(c,4);
-  return { question:`${a} + ${b} + ? = ${total}\n? = ?`, options:opts, correctIndex:opts.indexOf(String(c)) };
+  const t = rnd(0, 2);
+  if (t === 0) { const a = rnd(3, 8), b = rnd(3, 8), c = rnd(1, 5), ans = a * b - c; const opts = makeOptions(ans, 6); return { question: `${a} × ${b} − ${c} = ?`, options: opts, correctIndex: opts.indexOf(String(ans)) }; }
+  if (t === 1) { const x = rnd(3, 12), a = rnd(2, 5), b = rnd(1, 20), lhs = a * x + b; const opts = makeOptions(x, 4); return { question: `${a}x + ${b} = ${lhs}\nx = ?`, options: opts, correctIndex: opts.indexOf(String(x)) }; }
+  const c = rnd(5, 15), a = rnd(3, 10), b = rnd(3, 10), total = a + b + c; const opts = makeOptions(c, 4);
+  return { question: `${a} + ${b} + ? = ${total}\n? = ?`, options: opts, correctIndex: opts.indexOf(String(c)) };
 }
 
 // ─── Level design — Dungeon layout ───────────────────────────────────────────
 const PLATFORMS: Platform[] = [
   // === Main dungeon floor ===
-  { x: 0,    y: GROUND_Y,       w: MAP_W, h: 60  },
+  { x: 0, y: GROUND_Y, w: MAP_W, h: 60 },
 
   // === Chamber 1: Entry Hall ===
-  { x: 260,  y: GROUND_Y - 115, w: 210,   h: 22  },
-  { x: 560,  y: GROUND_Y - 200, w: 155,   h: 22  },
-  { x: 810,  y: GROUND_Y - 130, w: 190,   h: 22  },
+  { x: 260, y: GROUND_Y - 115, w: 210, h: 22 },
+  { x: 560, y: GROUND_Y - 200, w: 155, h: 22 },
+  { x: 810, y: GROUND_Y - 130, w: 190, h: 22 },
 
   // === Chamber 2: The Descent ===
-  { x: 1080, y: GROUND_Y - 82,  w: 210,   h: 22  },
-  { x: 1370, y: GROUND_Y - 168, w: 165,   h: 22  },
-  { x: 1640, y: GROUND_Y - 245, w: 150,   h: 22  }, // high ledge
-  { x: 1880, y: GROUND_Y - 118, w: 225,   h: 22  },
+  { x: 1080, y: GROUND_Y - 82, w: 210, h: 22 },
+  { x: 1370, y: GROUND_Y - 168, w: 165, h: 22 },
+  { x: 1640, y: GROUND_Y - 245, w: 150, h: 22 }, // high ledge
+  { x: 1880, y: GROUND_Y - 118, w: 225, h: 22 },
 
   // === Chamber 3: The Crypt ===
-  { x: 2200, y: GROUND_Y - 175, w: 165,   h: 22  },
-  { x: 2480, y: GROUND_Y - 92,  w: 270,   h: 22  }, // wide ledge
-  { x: 2840, y: GROUND_Y - 208, w: 155,   h: 22  },
-  { x: 3120, y: GROUND_Y - 138, w: 205,   h: 22  },
+  { x: 2200, y: GROUND_Y - 175, w: 165, h: 22 },
+  { x: 2480, y: GROUND_Y - 92, w: 270, h: 22 }, // wide ledge
+  { x: 2840, y: GROUND_Y - 208, w: 155, h: 22 },
+  { x: 3120, y: GROUND_Y - 138, w: 205, h: 22 },
 
   // === Long Corridor ===
-  { x: 3420, y: GROUND_Y - 78,  w: 330,   h: 22  }, // low walkway
-  { x: 3840, y: GROUND_Y - 215, w: 245,   h: 22  }, // high path
-  { x: 4185, y: GROUND_Y - 132, w: 205,   h: 22  },
+  { x: 3420, y: GROUND_Y - 78, w: 330, h: 22 }, // low walkway
+  { x: 3840, y: GROUND_Y - 215, w: 245, h: 22 }, // high path
+  { x: 4185, y: GROUND_Y - 132, w: 205, h: 22 },
 
   // === Chamber 4: The Abyss ===
-  { x: 4485, y: GROUND_Y - 178, w: 185,   h: 22  },
-  { x: 4775, y: GROUND_Y - 98,  w: 165,   h: 22  },
-  { x: 5040, y: GROUND_Y - 215, w: 205,   h: 22  },
+  { x: 4485, y: GROUND_Y - 178, w: 185, h: 22 },
+  { x: 4775, y: GROUND_Y - 98, w: 165, h: 22 },
+  { x: 5040, y: GROUND_Y - 215, w: 205, h: 22 },
 
   // === Throne Room Approach ===
-  { x: 5340, y: GROUND_Y - 142, w: 310,   h: 22  },
-  { x: 5755, y: GROUND_Y - 192, w: 255,   h: 22  },
-  { x: 6080, y: GROUND_Y - 88,  w: 320,   h: 22  }, // throne platform
+  { x: 5340, y: GROUND_Y - 142, w: 310, h: 22 },
+  { x: 5755, y: GROUND_Y - 192, w: 255, h: 22 },
+  { x: 6080, y: GROUND_Y - 88, w: 320, h: 22 }, // throne platform
 ];
 
 // groundY = monster top Y = platform.y - monster.h (monster.h = 36)
 const MONSTER_DEFS = [
-  { id:0, x: 600,  groundY: GROUND_Y - 36,                  speed:1.0, range:200 }, // ground
-  { id:1, x: 1160, groundY: GROUND_Y - 82  - 36,            speed:1.1, range:180 }, // platform y-82
-  { id:2, x: 1950, groundY: GROUND_Y - 36,                  speed:1.2, range:230 }, // ground
-  { id:3, x: 2620, groundY: GROUND_Y - 92  - 36,            speed:1.4, range:220 }, // platform y-92
-  { id:4, x: 3230, groundY: GROUND_Y - 36,                  speed:1.5, range:250 }, // ground
-  { id:5, x: 3950, groundY: GROUND_Y - 215 - 36,            speed:1.6, range:215 }, // high platform y-215
-  { id:6, x: 4840, groundY: GROUND_Y - 98  - 36,            speed:1.8, range:145 }, // platform y-98
-  { id:7, x: 5480, groundY: GROUND_Y - 142 - 36,            speed:2.0, range:265 }, // throne approach
+  { id: 0, x: 600, groundY: GROUND_Y - 36, speed: 1.0, range: 200 }, // ground
+  { id: 1, x: 1160, groundY: GROUND_Y - 82 - 36, speed: 1.1, range: 180 }, // platform y-82
+  { id: 2, x: 1950, groundY: GROUND_Y - 36, speed: 1.2, range: 230 }, // ground
+  { id: 3, x: 2620, groundY: GROUND_Y - 92 - 36, speed: 1.4, range: 220 }, // platform y-92
+  { id: 4, x: 3230, groundY: GROUND_Y - 36, speed: 1.5, range: 250 }, // ground
+  { id: 5, x: 3950, groundY: GROUND_Y - 215 - 36, speed: 1.6, range: 215 }, // high platform y-215
+  { id: 6, x: 4840, groundY: GROUND_Y - 98 - 36, speed: 1.8, range: 145 }, // platform y-98
+  { id: 7, x: 5480, groundY: GROUND_Y - 142 - 36, speed: 2.0, range: 265 }, // throne approach
 ];
 
 const RAT_FRAME_SZ = 32;
 // Bat sprite config — all frames 87×87
 const BAT_FRAME_SZ = 87;
-const BAT_DRAW_W   = 80;
-const BAT_DRAW_H   = 80;
-const RAT_DRAW_W   = 72;   // 2.25x scale
-const RAT_DRAW_H   = 72;
+const BAT_DRAW_W = 80;
+const BAT_DRAW_H = 80;
+const RAT_DRAW_W = 72;   // 2.25x scale
+const RAT_DRAW_H = 72;
 const MIMIC_FRAME_SZ = 146;
-const MIMIC_DRAW_W   = 116;
-const MIMIC_DRAW_H   = 116;
+const MIMIC_DRAW_W = 116;
+const MIMIC_DRAW_H = 116;
 const SLIME_FRAME_SZ = 156;
-const SLIME_DRAW_W   = 96;
-const SLIME_DRAW_H   = 96;
+const SLIME_DRAW_W = 96;
+const SLIME_DRAW_H = 96;
 
 const RAT_ANIM: Record<MonsterAnimState, { key: string; frames: number; tickRate: number; loop: boolean }> = {
-  idle:   { key: "ratIdle",   frames: 6, tickRate: 9,  loop: true  },
-  run:    { key: "ratRun",    frames: 6, tickRate: 5,  loop: true  },
-  attack: { key: "ratAtk",    frames: 6, tickRate: 5,  loop: false },
-  hurt:   { key: "ratHurt",   frames: 1, tickRate: 15, loop: false },
-  death:  { key: "ratDeath",  frames: 6, tickRate: 7,  loop: false },
+  idle: { key: "ratIdle", frames: 6, tickRate: 9, loop: true },
+  run: { key: "ratRun", frames: 6, tickRate: 5, loop: true },
+  attack: { key: "ratAtk", frames: 6, tickRate: 5, loop: false },
+  hurt: { key: "ratHurt", frames: 1, tickRate: 15, loop: false },
+  death: { key: "ratDeath", frames: 6, tickRate: 7, loop: false },
 };
 
 const MIMIC_ANIM: Record<MonsterAnimState, { key: string; frames: number; tickRate: number; loop: boolean }> = {
-  idle:   { key: "mimicIdle",   frames: 9,  tickRate: 7,  loop: true  },
-  run:    { key: "mimicWalk",   frames: 6,  tickRate: 6,  loop: true  },
-  attack: { key: "mimicAttack", frames: 14, tickRate: 4,  loop: false },
-  hurt:   { key: "mimicHurt",   frames: 3,  tickRate: 7,  loop: false },
-  death:  { key: "mimicDeath",  frames: 6,  tickRate: 8,  loop: false },
+  idle: { key: "mimicIdle", frames: 9, tickRate: 7, loop: true },
+  run: { key: "mimicWalk", frames: 6, tickRate: 6, loop: true },
+  attack: { key: "mimicAttack", frames: 14, tickRate: 4, loop: false },
+  hurt: { key: "mimicHurt", frames: 3, tickRate: 7, loop: false },
+  death: { key: "mimicDeath", frames: 6, tickRate: 8, loop: false },
 };
 
 const SLIME_ANIM: Record<MonsterAnimState, { key: string; frames: number; tickRate: number; loop: boolean }> = {
-  idle:   { key: "slimeIdle",   frames: 14, tickRate: 7,  loop: true  },
-  run:    { key: "slimeWalk",   frames: 6,  tickRate: 6,  loop: true  },
-  attack: { key: "slimeAttack", frames: 19, tickRate: 4,  loop: false },
-  hurt:   { key: "slimeHurt",   frames: 3,  tickRate: 7,  loop: false },
-  death:  { key: "slimeDeath",  frames: 11, tickRate: 7,  loop: false },
+  idle: { key: "slimeIdle", frames: 14, tickRate: 7, loop: true },
+  run: { key: "slimeWalk", frames: 6, tickRate: 6, loop: true },
+  attack: { key: "slimeAttack", frames: 19, tickRate: 4, loop: false },
+  hurt: { key: "slimeHurt", frames: 3, tickRate: 7, loop: false },
+  death: { key: "slimeDeath", frames: 11, tickRate: 7, loop: false },
 };
 
 // ─── Cloud positions (world x, screen y, parallax speed, scale, image key) ───
 interface CloudDef { wx: number; sy: number; spd: number; sc: number; alpha: number; key: string; }
 const CLOUD_DEFS: CloudDef[] = [
-  { wx:  200, sy: 40,  spd: 0.18, sc: 1.1,  alpha: 0.72, key: "cloud01" },
-  { wx:  900, sy: 80,  spd: 0.25, sc: 0.7,  alpha: 0.60, key: "cloud04" },
-  { wx: 1500, sy: 30,  spd: 0.20, sc: 0.85, alpha: 0.65, key: "cloud03" },
-  { wx: 2100, sy: 65,  spd: 0.15, sc: 1.0,  alpha: 0.70, key: "cloud01" },
-  { wx: 2800, sy: 45,  spd: 0.28, sc: 0.65, alpha: 0.55, key: "cloud04" },
-  { wx: 3400, sy: 25,  spd: 0.22, sc: 0.9,  alpha: 0.68, key: "cloud03" },
-  { wx: 4000, sy: 70,  spd: 0.17, sc: 1.05, alpha: 0.72, key: "cloud01" },
-  { wx: 4700, sy: 50,  spd: 0.26, sc: 0.75, alpha: 0.60, key: "cloud03" },
-  { wx: 5300, sy: 35,  spd: 0.20, sc: 0.88, alpha: 0.65, key: "cloud04" },
-  { wx: 5900, sy: 60,  spd: 0.18, sc: 1.0,  alpha: 0.70, key: "cloud01" },
+  { wx: 200, sy: 40, spd: 0.18, sc: 1.1, alpha: 0.72, key: "cloud01" },
+  { wx: 900, sy: 80, spd: 0.25, sc: 0.7, alpha: 0.60, key: "cloud04" },
+  { wx: 1500, sy: 30, spd: 0.20, sc: 0.85, alpha: 0.65, key: "cloud03" },
+  { wx: 2100, sy: 65, spd: 0.15, sc: 1.0, alpha: 0.70, key: "cloud01" },
+  { wx: 2800, sy: 45, spd: 0.28, sc: 0.65, alpha: 0.55, key: "cloud04" },
+  { wx: 3400, sy: 25, spd: 0.22, sc: 0.9, alpha: 0.68, key: "cloud03" },
+  { wx: 4000, sy: 70, spd: 0.17, sc: 1.05, alpha: 0.72, key: "cloud01" },
+  { wx: 4700, sy: 50, spd: 0.26, sc: 0.75, alpha: 0.60, key: "cloud03" },
+  { wx: 5300, sy: 35, spd: 0.20, sc: 0.88, alpha: 0.65, key: "cloud04" },
+  { wx: 5900, sy: 60, spd: 0.18, sc: 1.0, alpha: 0.70, key: "cloud01" },
 ];
 
 // ─── Rock decoration positions (world coords, drawn above ground) ─────────────
 interface RockDef { wx: number; wy: number; key: string; sc: number; flip: boolean; }
 const ROCK_DEFS: RockDef[] = [
   // Ground level rocks
-  { wx: 180,  wy: GROUND_Y - 26, key: "rock3", sc: 0.8,  flip: false },
-  { wx: 480,  wy: GROUND_Y - 22, key: "rock1", sc: 0.7,  flip: true  },
-  { wx: 680,  wy: GROUND_Y - 28, key: "rock2", sc: 0.9,  flip: false },
-  { wx: 1050, wy: GROUND_Y - 24, key: "rock4", sc: 0.85, flip: true  },
-  { wx: 1420, wy: GROUND_Y - 22, key: "rock1", sc: 0.7,  flip: false },
-  { wx: 1680, wy: GROUND_Y - 26, key: "rock3", sc: 0.8,  flip: true  },
-  { wx: 2100, wy: GROUND_Y - 30, key: "rock2", sc: 1.0,  flip: false },
-  { wx: 2550, wy: GROUND_Y - 24, key: "rock4", sc: 0.75, flip: true  },
+  { wx: 180, wy: GROUND_Y - 26, key: "rock3", sc: 0.8, flip: false },
+  { wx: 480, wy: GROUND_Y - 22, key: "rock1", sc: 0.7, flip: true },
+  { wx: 680, wy: GROUND_Y - 28, key: "rock2", sc: 0.9, flip: false },
+  { wx: 1050, wy: GROUND_Y - 24, key: "rock4", sc: 0.85, flip: true },
+  { wx: 1420, wy: GROUND_Y - 22, key: "rock1", sc: 0.7, flip: false },
+  { wx: 1680, wy: GROUND_Y - 26, key: "rock3", sc: 0.8, flip: true },
+  { wx: 2100, wy: GROUND_Y - 30, key: "rock2", sc: 1.0, flip: false },
+  { wx: 2550, wy: GROUND_Y - 24, key: "rock4", sc: 0.75, flip: true },
   { wx: 2900, wy: GROUND_Y - 26, key: "rock1", sc: 0.85, flip: false },
-  { wx: 3300, wy: GROUND_Y - 22, key: "rock3", sc: 0.7,  flip: true  },
-  { wx: 3650, wy: GROUND_Y - 28, key: "rock2", sc: 0.9,  flip: false },
-  { wx: 4050, wy: GROUND_Y - 24, key: "rock4", sc: 0.8,  flip: true  },
+  { wx: 3300, wy: GROUND_Y - 22, key: "rock3", sc: 0.7, flip: true },
+  { wx: 3650, wy: GROUND_Y - 28, key: "rock2", sc: 0.9, flip: false },
+  { wx: 4050, wy: GROUND_Y - 24, key: "rock4", sc: 0.8, flip: true },
   { wx: 4450, wy: GROUND_Y - 26, key: "rock1", sc: 0.75, flip: false },
-  { wx: 4900, wy: GROUND_Y - 22, key: "rock3", sc: 0.85, flip: true  },
-  { wx: 5200, wy: GROUND_Y - 30, key: "rock2", sc: 1.0,  flip: false },
-  { wx: 5700, wy: GROUND_Y - 24, key: "rock4", sc: 0.8,  flip: true  },
-  { wx: 6100, wy: GROUND_Y - 26, key: "rock1", sc: 0.9,  flip: false },
+  { wx: 4900, wy: GROUND_Y - 22, key: "rock3", sc: 0.85, flip: true },
+  { wx: 5200, wy: GROUND_Y - 30, key: "rock2", sc: 1.0, flip: false },
+  { wx: 5700, wy: GROUND_Y - 24, key: "rock4", sc: 0.8, flip: true },
+  { wx: 6100, wy: GROUND_Y - 26, key: "rock1", sc: 0.9, flip: false },
 ];
 
 // ─── Dungeon decoration data ──────────────────────────────────────────────────
 // Stalactites: [worldX, length, baseWidth]
 const STALACTITE_DEFS: [number, number, number][] = [
-  [80,50,13],[230,32,9],[420,68,15],[590,40,10],[750,55,13],[920,28,8],
-  [1100,62,14],[1280,38,10],[1460,50,12],[1650,34,9],[1830,72,16],[2010,42,11],
-  [2200,30,8],[2380,58,13],[2560,44,11],[2740,66,15],[2930,36,9],[3110,52,12],
-  [3290,40,10],[3470,70,15],[3660,28,8],[3840,55,13],[4020,45,11],[4200,60,14],
-  [4400,35,9],[4580,65,14],[4770,42,10],[4960,50,12],[5150,32,9],[5340,68,15],
-  [5530,44,11],[5720,56,13],[5910,38,10],[6100,72,16],[6280,48,12],
+  [80, 50, 13], [230, 32, 9], [420, 68, 15], [590, 40, 10], [750, 55, 13], [920, 28, 8],
+  [1100, 62, 14], [1280, 38, 10], [1460, 50, 12], [1650, 34, 9], [1830, 72, 16], [2010, 42, 11],
+  [2200, 30, 8], [2380, 58, 13], [2560, 44, 11], [2740, 66, 15], [2930, 36, 9], [3110, 52, 12],
+  [3290, 40, 10], [3470, 70, 15], [3660, 28, 8], [3840, 55, 13], [4020, 45, 11], [4200, 60, 14],
+  [4400, 35, 9], [4580, 65, 14], [4770, 42, 10], [4960, 50, 12], [5150, 32, 9], [5340, 68, 15],
+  [5530, 44, 11], [5720, 56, 13], [5910, 38, 10], [6100, 72, 16], [6280, 48, 12],
 ];
 
 // Torch world X positions (along the dungeon walls)
@@ -349,14 +409,14 @@ const TORCH_WXS = [
 
 // Size per monster type
 const MTYPE_SIZE: Record<MonsterType, [number, number]> = {
-  rat:    [36, 36],
-  bat:    [52, 38], // wider wingspan hitbox
-  slime:  [38, 30],
-  mimic:  [42, 40],
+  rat: [36, 36],
+  bat: [52, 38], // wider wingspan hitbox
+  slime: [38, 30],
+  mimic: [42, 40],
 };
 
 function makeMonstersAndBlocks() {
-  const TYPE_POOL: MonsterType[] = ["rat","bat","slime","mimic","rat","bat","slime","mimic"];
+  const TYPE_POOL: MonsterType[] = ["rat", "bat", "slime", "mimic", "rat", "bat", "slime", "mimic"];
   const types = shuffle([...TYPE_POOL]) as MonsterType[];
 
   const monsters: Monster[] = MONSTER_DEFS.map((d, i) => {
@@ -373,8 +433,8 @@ function makeMonstersAndBlocks() {
     };
   });
   const blocks: MathBlock[] = MONSTER_DEFS.map(d => ({
-    id:d.id, x:d.x, y:d.groundY - 52, monsterId:d.id,   // float at monster head level
-    active:true, hit:false, floatBase:Math.random()*Math.PI*2,
+    id: d.id, x: d.x, y: d.groundY - 52, monsterId: d.id,   // float at monster head level
+    active: true, hit: false, floatBase: Math.random() * Math.PI * 2,
   }));
   return { monsters, blocks };
 }
@@ -393,21 +453,25 @@ function makeHeartPickup(): HeartPickup {
 
 // ─── Particle helpers ─────────────────────────────────────────────────────────
 let _pid = 0;
-function spawnParticles(arr: Particle[], cx:number, cy:number, count:number, color:string, spread:number, speedMul=1, useGravity=true) {
-  for (let i=0; i<count; i++) {
-    const angle = Math.random()*Math.PI*2;
-    const spd = (Math.random()*spread+1)*speedMul;
-    arr.push({ id:_pid++, x:cx, y:cy, vx:Math.cos(angle)*spd, vy:Math.sin(angle)*spd,
-      life:1, maxLife:0.55+Math.random()*0.55, color, size:2+Math.random()*4, useGravity });
+function spawnParticles(arr: Particle[], cx: number, cy: number, count: number, color: string, spread: number, speedMul = 1, useGravity = true) {
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const spd = (Math.random() * spread + 1) * speedMul;
+    arr.push({
+      id: _pid++, x: cx, y: cy, vx: Math.cos(angle) * spd, vy: Math.sin(angle) * spd,
+      life: 1, maxLife: 0.55 + Math.random() * 0.55, color, size: 2 + Math.random() * 4, useGravity
+    });
   }
 }
-function spawnSlash(arr: Particle[], cx:number, cy:number, facingRight:boolean, color:string) {
+function spawnSlash(arr: Particle[], cx: number, cy: number, facingRight: boolean, color: string) {
   const dir = facingRight ? 1 : -1;
-  for (let i=0; i<16; i++) {
-    const a = (facingRight ? -0.5 : Math.PI+0.5)+(Math.random()-0.5)*1.2;
-    const spd = 5+Math.random()*7;
-    arr.push({ id:_pid++, x:cx+dir*16, y:cy, vx:Math.cos(a)*spd, vy:Math.sin(a)*spd-2,
-      life:1, maxLife:0.3+Math.random()*0.2, color, size:3+Math.random()*5, useGravity:false });
+  for (let i = 0; i < 16; i++) {
+    const a = (facingRight ? -0.5 : Math.PI + 0.5) + (Math.random() - 0.5) * 1.2;
+    const spd = 5 + Math.random() * 7;
+    arr.push({
+      id: _pid++, x: cx + dir * 16, y: cy, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 2,
+      life: 1, maxLife: 0.3 + Math.random() * 0.2, color, size: 3 + Math.random() * 5, useGravity: false
+    });
   }
 }
 
@@ -449,10 +513,10 @@ function drawBackground(
     const ox = farOff + rep * CW;
     for (let row = 0; row < Math.ceil(CH / 44); row++) {
       for (let col = -1; col < Math.ceil(CW / 88) + 1; col++) {
-        const rOff  = (row % 2) * 44;
-        const bx    = ox + col * 88 + rOff;
-        const by    = row * 44;
-        const h32   = (Math.imul(row * 17 + col, 1664525)) >>> 0;
+        const rOff = (row % 2) * 44;
+        const bx = ox + col * 88 + rOff;
+        const by = row * 44;
+        const h32 = (Math.imul(row * 17 + col, 1664525)) >>> 0;
         const shade = h32 % 3;
         ctx.fillStyle = shade === 0 ? "#100c18" : shade === 1 ? "#0e0a14" : "#130f1c";
         ctx.fillRect(bx + 1, by + 1, 86, 42);
@@ -481,11 +545,11 @@ function drawBackground(
     ctx.fillRect(cx2 + 10, 0, 60, CH);
     // Column face
     const cg = ctx.createLinearGradient(cx2, 0, cx2 + 72, 0);
-    cg.addColorStop(0,    "#120e1c");
-    cg.addColorStop(0.2,  "#1e1630");
+    cg.addColorStop(0, "#120e1c");
+    cg.addColorStop(0.2, "#1e1630");
     cg.addColorStop(0.45, "#281e3a");
-    cg.addColorStop(0.7,  "#1a1228");
-    cg.addColorStop(1,    "#0e0a18");
+    cg.addColorStop(0.7, "#1a1228");
+    cg.addColorStop(1, "#0e0a18");
     ctx.fillStyle = cg; ctx.fillRect(cx2, 0, 72, CH);
     // Column edge highlights
     ctx.fillStyle = "rgba(80,60,110,0.35)";
@@ -513,21 +577,21 @@ function drawBackground(
     const ax = archOff + i * 500 + 60;
     // Arch fill
     const ag = ctx.createLinearGradient(ax, 0, ax + 200, 0);
-    ag.addColorStop(0,   "#14102a");
+    ag.addColorStop(0, "#14102a");
     ag.addColorStop(0.5, "#1c1838");
-    ag.addColorStop(1,   "#14102a");
+    ag.addColorStop(1, "#14102a");
     ctx.fillStyle = ag;
     ctx.beginPath();
-    ctx.moveTo(ax,       CH - 60);
-    ctx.lineTo(ax,       80);
+    ctx.moveTo(ax, CH - 60);
+    ctx.lineTo(ax, 80);
     ctx.bezierCurveTo(ax, 10, ax + 200, 10, ax + 200, 80);
     ctx.lineTo(ax + 200, CH - 60);
     ctx.closePath(); ctx.fill();
     // Arch border (stone rim)
     ctx.strokeStyle = "#2e2450"; ctx.lineWidth = 5;
     ctx.beginPath();
-    ctx.moveTo(ax,       CH - 60);
-    ctx.lineTo(ax,       80);
+    ctx.moveTo(ax, CH - 60);
+    ctx.lineTo(ax, 80);
     ctx.bezierCurveTo(ax, 10, ax + 200, 10, ax + 200, 80);
     ctx.lineTo(ax + 200, CH - 60);
     ctx.stroke();
@@ -543,21 +607,21 @@ function drawBackground(
     const sx = wx - camX;
     if (sx < -80 || sx > CW + 80) return;
     const flicker = Math.sin(t / 95 + wx * 0.08) * 0.12 + Math.sin(t / 60 + wx * 0.15) * 0.06;
-    const radius  = 90 + flicker * 30;
+    const radius = 90 + flicker * 30;
 
     // Large warm glow on wall surface (ground torch)
     const gwG = ctx.createRadialGradient(sx, GROUND_Y - 50, 0, sx, GROUND_Y - 50, radius);
-    gwG.addColorStop(0,   `rgba(255,140,20,${0.14 + flicker})`);
-    gwG.addColorStop(0.45,`rgba(200,80,10,${0.07 + flicker * 0.5})`);
-    gwG.addColorStop(1,    "transparent");
+    gwG.addColorStop(0, `rgba(255,140,20,${0.14 + flicker})`);
+    gwG.addColorStop(0.45, `rgba(200,80,10,${0.07 + flicker * 0.5})`);
+    gwG.addColorStop(1, "transparent");
     ctx.fillStyle = gwG;
     ctx.fillRect(sx - radius, GROUND_Y - 50 - radius, radius * 2, radius * 1.6);
 
     // Ceiling torch glow
     const gcG = ctx.createRadialGradient(sx, 55, 0, sx, 55, radius * 0.8);
-    gcG.addColorStop(0,   `rgba(255,130,15,${0.13 + flicker})`);
+    gcG.addColorStop(0, `rgba(255,130,15,${0.13 + flicker})`);
     gcG.addColorStop(0.5, `rgba(180,60,5,${0.05 + flicker * 0.4})`);
-    gcG.addColorStop(1,    "transparent");
+    gcG.addColorStop(1, "transparent");
     ctx.fillStyle = gcG;
     ctx.fillRect(sx - radius, 0, radius * 2, radius * 1.2);
   });
@@ -565,10 +629,10 @@ function drawBackground(
   // ── 6. Animated wall runes / glowing cracks ──────────────────────────────
   const runePositions = [320, 740, 1120, 1560, 2000, 2450, 2900, 3400, 3900, 4350, 4800, 5300, 5760, 6200];
   runePositions.forEach(wx => {
-    const sx  = wx - camX;
+    const sx = wx - camX;
     if (sx < -60 || sx > CW + 60) return;
     const pulse = 0.4 + 0.35 * Math.sin(t / 600 + wx * 0.05);
-    const ry    = 120 + (Math.imul(wx, 1664525) >>> 0) % 180;
+    const ry = 120 + (Math.imul(wx, 1664525) >>> 0) % 180;
     ctx.save();
     ctx.shadowColor = "#8040ff"; ctx.shadowBlur = 12 * pulse;
     ctx.strokeStyle = `rgba(140,80,255,${pulse * 0.7})`; ctx.lineWidth = 1.5;
@@ -591,17 +655,17 @@ function drawBackground(
 
   // ── 7. Torches — bracket + flame ─────────────────────────────────────────
   TORCH_WXS.forEach(wx => {
-    const sx      = wx - camX;
+    const sx = wx - camX;
     if (sx < -40 || sx > CW + 40) return;
     const flicker = Math.sin(t / 85 + wx * 0.09) * 2.5
-                  + Math.sin(t / 52 + wx * 0.17) * 1.2;
+      + Math.sin(t / 52 + wx * 0.17) * 1.2;
 
     const drawTorchAt = (wy: number, upsideDown: boolean) => {
       const dir = upsideDown ? -1 : 1;
       // Wall bracket
       ctx.fillStyle = "#2a1e10";
-      ctx.fillRect(sx - 4,  wy,              8,  10 * dir);
-      ctx.fillRect(sx - 10, wy + 8 * dir,    20, 4  * dir);
+      ctx.fillRect(sx - 4, wy, 8, 10 * dir);
+      ctx.fillRect(sx - 10, wy + 8 * dir, 20, 4 * dir);
       // Torch handle
       ctx.fillStyle = "#5a3618";
       ctx.fillRect(sx - 3, wy + 10 * dir, 6, 12 * dir);
@@ -616,16 +680,16 @@ function drawBackground(
       ctx.closePath(); ctx.fill();
       // Flame layers (inner → outer)
       const fBase = bTop + 8 * dir;
-      const fh    = 14 + flicker;
+      const fh = 14 + flicker;
       [
-        { r: 3 + flicker * 0.3,  fh: fh * 0.4, color: "#fffde7" },
-        { r: 5 + flicker * 0.5,  fh: fh * 0.65, color: "#ffca28" },
-        { r: 7 + flicker * 0.7,  fh: fh * 0.85, color: "#ff8c00" },
-        { r: 9 + flicker * 0.9,  fh: fh,        color: "#e53900" },
+        { r: 3 + flicker * 0.3, fh: fh * 0.4, color: "#fffde7" },
+        { r: 5 + flicker * 0.5, fh: fh * 0.65, color: "#ffca28" },
+        { r: 7 + flicker * 0.7, fh: fh * 0.85, color: "#ff8c00" },
+        { r: 9 + flicker * 0.9, fh: fh, color: "#e53900" },
       ].forEach(({ r, fh: fHeight, color }) => {
         ctx.save();
         ctx.globalAlpha = 0.85;
-        ctx.fillStyle   = color;
+        ctx.fillStyle = color;
         ctx.shadowColor = "#ff6600"; ctx.shadowBlur = 8;
         ctx.beginPath();
         ctx.ellipse(
@@ -649,7 +713,7 @@ function drawBackground(
     };
 
     drawTorchAt(GROUND_Y - 54, false);  // ground-level torch
-    drawTorchAt(52,             true);   // ceiling torch (upside-down)
+    drawTorchAt(52, true);   // ceiling torch (upside-down)
   });
 
   // ── 8. Ceiling slab ──────────────────────────────────────────────────────
@@ -675,18 +739,18 @@ function drawBackground(
   // Flowing mist wisps
   for (let i = 0; i < 7; i++) {
     const phase = (t * 0.025 + i * 157) % (CW + 160);
-    const mx    = phase - 80;
-    const mw    = 80 + (i % 3) * 40;
-    const mg    = ctx.createRadialGradient(mx, CH - 18, 0, mx, CH - 18, mw);
-    mg.addColorStop(0,   `rgba(70,15,100,${0.18 + 0.06 * Math.sin(t / 700 + i)})`);
-    mg.addColorStop(0.5,  "rgba(50,8,70,0.07)");
-    mg.addColorStop(1,    "transparent");
+    const mx = phase - 80;
+    const mw = 80 + (i % 3) * 40;
+    const mg = ctx.createRadialGradient(mx, CH - 18, 0, mx, CH - 18, mw);
+    mg.addColorStop(0, `rgba(70,15,100,${0.18 + 0.06 * Math.sin(t / 700 + i)})`);
+    mg.addColorStop(0.5, "rgba(50,8,70,0.07)");
+    mg.addColorStop(1, "transparent");
     ctx.fillStyle = mg;
     ctx.fillRect(mx - mw, CH - mw - 18, mw * 2, mw + 18);
   }
 
   // ── 10. Vignette ─────────────────────────────────────────────────────────
-  const vig = ctx.createRadialGradient(CW/2, CH/2, CH * 0.22, CW/2, CH/2, CH * 0.88);
+  const vig = ctx.createRadialGradient(CW / 2, CH / 2, CH * 0.22, CW / 2, CH / 2, CH * 0.88);
   vig.addColorStop(0, "transparent");
   vig.addColorStop(1, "rgba(0,0,0,0.78)");
   ctx.fillStyle = vig; ctx.fillRect(0, 0, CW, CH);
@@ -713,16 +777,16 @@ function drawStoneTile(
     const rOff = (row % 2) * (TILE / 2);
 
     for (let col = -1; ; col++) {
-      const bx  = x + col * TILE + rOff;
+      const bx = x + col * TILE + rOff;
       if (bx >= x + w) break;
-      const cL  = Math.max(bx + 1, x);
-      const cR  = Math.min(bx + TILE - 2, x + w);
+      const cL = Math.max(bx + 1, x);
+      const cR = Math.min(bx + TILE - 2, x + w);
       if (cR <= cL) continue;
-      const bw  = cR - cL;
+      const bw = cR - cL;
 
       // Deterministic per-brick variation
       const h32 = Math.imul(row * 31 + col + 7, 2654435761) >>> 0;
-      const v   = h32 % 100;
+      const v = h32 % 100;
 
       // Base colour — 4 dungeon stone shades
       const bases = ["#3a3050", "#342a48", "#3e3455", "#2e2840"];
@@ -757,7 +821,7 @@ function drawStoneTile(
       // Diagonal crack on some bricks
       if (v < 14) {
         ctx.strokeStyle = "#09080e";
-        ctx.lineWidth   = 1;
+        ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(cL + bw * 0.25, by + bh * 0.2);
         ctx.lineTo(cL + bw * 0.75, by + bh * 0.8);
@@ -792,12 +856,12 @@ function drawPlatforms(ctx: CanvasRenderingContext2D, t: number, camX: number, _
     const screenL = p.x - camX;
     if (p.x !== 0 && (screenL + p.w < -80 || screenL > CW + 80)) return;
 
-    const drawX  = p.x === 0 ? Math.max(p.x, camX - 80) : p.x;
-    const drawW  = p.x === 0 ? Math.min(p.w, camX + CW + 80) - drawX : p.w;
+    const drawX = p.x === 0 ? Math.max(p.x, camX - 80) : p.x;
+    const drawW = p.x === 0 ? Math.min(p.w, camX + CW + 80) - drawX : p.w;
     if (drawW <= 0) return;
-    const capH   = 10;
-    const bodyTop= p.y + capH;
-    const bodyH  = p.h - capH + 2;
+    const capH = 10;
+    const bodyTop = p.y + capH;
+    const bodyH = p.h - capH + 2;
 
     // ── Stone brick body ────────────────────────────────────────────────────
     drawStoneTile(ctx, drawX, bodyTop, drawW, bodyH, camX);
@@ -819,7 +883,7 @@ function drawPlatforms(ctx: CanvasRenderingContext2D, t: number, camX: number, _
     for (let cx2 = drawX + 14; cx2 < drawX + drawW - 8; cx2 += 28) {
       const jit = Math.imul(Math.floor(cx2), 1664525) % 7 - 3;
       ctx.beginPath();
-      ctx.moveTo(cx2 + jit,     p.y + 3);
+      ctx.moveTo(cx2 + jit, p.y + 3);
       ctx.lineTo(cx2 + jit + 9, p.y + capH - 2);
       ctx.stroke();
     }
@@ -828,7 +892,7 @@ function drawPlatforms(ctx: CanvasRenderingContext2D, t: number, camX: number, _
     for (let gx = drawX + 8; gx < drawX + drawW - 6; gx += 18) {
       const skip = (Math.imul(Math.floor(gx), 1013904223) >>> 0) % 3;
       if (skip === 0) continue;
-      const sw  = Math.sin(t / 900 + gx * 0.045) * 2.2;
+      const sw = Math.sin(t / 900 + gx * 0.045) * 2.2;
       const sw2 = Math.sin(t / 700 + gx * 0.08 + 1) * 1.6;
       // Primary tuft
       ctx.strokeStyle = "#283818"; ctx.lineWidth = 1.5;
@@ -853,7 +917,7 @@ function drawPlatforms(ctx: CanvasRenderingContext2D, t: number, camX: number, _
     // ── Drip marks below some platform edges ─────────────────────────────
     for (let dx2 = p.x + 6; dx2 < p.x + p.w - 4; dx2 += 40) {
       const dlen = 4 + (Math.imul(Math.floor(dx2), 2246822519) >>> 0) % 10;
-      const dg   = ctx.createLinearGradient(0, p.y + p.h, 0, p.y + p.h + dlen);
+      const dg = ctx.createLinearGradient(0, p.y + p.h, 0, p.y + p.h + dlen);
       dg.addColorStop(0, "rgba(20,10,30,0.6)");
       dg.addColorStop(1, "transparent");
       ctx.fillStyle = dg;
@@ -878,10 +942,10 @@ function drawStalactites(ctx: CanvasRenderingContext2D, t: number) {
 
     // Body gradient
     const sg = ctx.createLinearGradient(wx - bw / 2, 0, wx + bw / 2, 0);
-    sg.addColorStop(0,    "#1a1428");
+    sg.addColorStop(0, "#1a1428");
     sg.addColorStop(0.35, "#2e2445");
     sg.addColorStop(0.65, "#261e3a");
-    sg.addColorStop(1,    "#100c1e");
+    sg.addColorStop(1, "#100c1e");
     ctx.fillStyle = sg;
     ctx.beginPath();
     ctx.moveTo(wx - bw / 2, 0);
@@ -893,20 +957,20 @@ function drawStalactites(ctx: CanvasRenderingContext2D, t: number) {
     // Highlight left edge
     ctx.fillStyle = "rgba(90,78,120,0.4)";
     ctx.beginPath();
-    ctx.moveTo(wx - bw / 2,       0);
-    ctx.lineTo(wx - bw / 2 + 3,   0);
-    ctx.lineTo(wx + sway,          len);
-    ctx.lineTo(wx - 1.5 + sway,    len);
+    ctx.moveTo(wx - bw / 2, 0);
+    ctx.lineTo(wx - bw / 2 + 3, 0);
+    ctx.lineTo(wx + sway, len);
+    ctx.lineTo(wx - 1.5 + sway, len);
     ctx.closePath(); ctx.fill();
 
     // Drip drop (animated)
     const phase = (t / 2800 + wx * 0.08) % 1;
     if (phase > 0.6) {
-      const dropY  = len + (phase - 0.6) / 0.4 * 28;
-      const dropA  = 1 - (phase - 0.6) / 0.4;
+      const dropY = len + (phase - 0.6) / 0.4 * 28;
+      const dropA = 1 - (phase - 0.6) / 0.4;
       ctx.save();
       ctx.globalAlpha = dropA * 0.7;
-      ctx.fillStyle   = "#3a4878";
+      ctx.fillStyle = "#3a4878";
       ctx.beginPath();
       ctx.arc(wx + sway, dropY, 2.5, 0, Math.PI * 2);
       ctx.fill();
@@ -962,24 +1026,24 @@ function drawPixelPlayer(ctx: CanvasRenderingContext2D, p: Player, t: number) {
 
   // ── Animation state ────────────────────────────────────────────────────
   const isMove = Math.abs(vx) > 0.3 && onGround && !crouching;
-  const isAir  = !onGround;
-  const wp     = Math.floor(t / 155) % 2;
-  const bob    = isMove ? Math.sin(t * Math.PI / 155) * 2 : 0;
+  const isAir = !onGround;
+  const wp = Math.floor(t / 155) % 2;
+  const bob = isMove ? Math.sin(t * Math.PI / 155) * 2 : 0;
 
   // Leg offsets: llX/llY = left leg, rlX/rlY = right leg
   let llX = 0, llY = 0, rlX = 0, rlY = 0;
   if (isMove) {
-    if (wp === 0) { llX =  5; llY = -3; rlX = -4; rlY =  3; }
-    else          { llX = -4; llY =  3; rlX =  5; rlY = -3; }
+    if (wp === 0) { llX = 5; llY = -3; rlX = -4; rlY = 3; }
+    else { llX = -4; llY = 3; rlX = 5; rlY = -3; }
   } else if (isAir) {
-    if (vy < -2) { llX = -5; llY = -6; rlX =  4; rlY =  4; } // rising: kick pose
-    else         { llX = -2; llY =  5; rlX =  2; rlY =  7; } // falling: legs down
+    if (vy < -2) { llX = -5; llY = -6; rlX = 4; rlY = 4; } // rising: kick pose
+    else { llX = -2; llY = 5; rlX = 2; rlY = 7; } // falling: legs down
   }
   // Arm swing (opposite to legs)
   const laX = isMove ? (wp === 0 ? -4 : 3) : 0;
-  const raX = isMove ? (wp === 0 ?  3 : -4) : 0;
+  const raX = isMove ? (wp === 0 ? 3 : -4) : 0;
   const capeSwing = isMove ? Math.sin(t / 155 * Math.PI) * 6
-                            : (isAir ? (vy < 0 ? -8 : 5) : Math.sin(t / 600) * 2);
+    : (isAir ? (vy < 0 ? -8 : 5) : Math.sin(t / 600) * 2);
 
   ctx.save();
   if (!facingRight) { ctx.translate(bx, 0); ctx.scale(-1, 1); ctx.translate(-bx, 0); }
@@ -989,105 +1053,105 @@ function drawPixelPlayer(ctx: CanvasRenderingContext2D, p: Player, t: number) {
   if (!crouching) {
     // ── BOOTS (animate with legs) ───────────────────────────────────────
     ctx.fillStyle = "#44405e";
-    ctx.fillRect(bx-15+llX, by-10+bob+llY, 14, 10);
-    ctx.fillRect(bx+ 1+rlX, by-10+bob+rlY, 14, 10);
+    ctx.fillRect(bx - 15 + llX, by - 10 + bob + llY, 14, 10);
+    ctx.fillRect(bx + 1 + rlX, by - 10 + bob + rlY, 14, 10);
     ctx.fillStyle = "#6a6888";                                // shine
-    ctx.fillRect(bx-14+llX, by-10+bob+llY, 6, 2);
-    ctx.fillRect(bx+ 2+rlX, by-10+bob+rlY, 6, 2);
+    ctx.fillRect(bx - 14 + llX, by - 10 + bob + llY, 6, 2);
+    ctx.fillRect(bx + 2 + rlX, by - 10 + bob + rlY, 6, 2);
 
     // ── GREAVES ────────────────────────────────────────────────────────
     ctx.fillStyle = "#5a6898";
-    ctx.fillRect(bx-13+llX, by-24+bob+llY, 11, 14);
-    ctx.fillRect(bx+ 2+rlX, by-24+bob+rlY, 11, 14);
+    ctx.fillRect(bx - 13 + llX, by - 24 + bob + llY, 11, 14);
+    ctx.fillRect(bx + 2 + rlX, by - 24 + bob + rlY, 11, 14);
     ctx.fillStyle = "#e8c038";                                // gold band
-    ctx.fillRect(bx-13+llX, by-24+bob+llY, 11, 2);
-    ctx.fillRect(bx+ 2+rlX, by-24+bob+rlY, 11, 2);
+    ctx.fillRect(bx - 13 + llX, by - 24 + bob + llY, 11, 2);
+    ctx.fillRect(bx + 2 + rlX, by - 24 + bob + rlY, 11, 2);
     ctx.fillStyle = "#8090c8";                                // highlight
-    ctx.fillRect(bx-11+llX, by-22+bob+llY,  5, 10);
-    ctx.fillRect(bx+ 4+rlX, by-22+bob+rlY,  5, 10);
+    ctx.fillRect(bx - 11 + llX, by - 22 + bob + llY, 5, 10);
+    ctx.fillRect(bx + 4 + rlX, by - 22 + bob + rlY, 5, 10);
 
     // ── TABARD + BELT ──────────────────────────────────────────────────
     ctx.fillStyle = "#cc2020";
-    ctx.fillRect(bx-12, by-33+bob, 24, 10);
-    ctx.fillStyle = "#ee5040"; ctx.fillRect(bx-10, by-33+bob, 5, 10);
-    ctx.fillStyle = "#e8c038"; ctx.fillRect(bx-12, by-33+bob, 24, 2);
-    ctx.fillStyle = "#5a3010"; ctx.fillRect(bx-13, by-35+bob, 26, 3);
-    ctx.fillStyle = "#e8c038"; ctx.fillRect(bx- 3, by-35+bob,  6, 3);
+    ctx.fillRect(bx - 12, by - 33 + bob, 24, 10);
+    ctx.fillStyle = "#ee5040"; ctx.fillRect(bx - 10, by - 33 + bob, 5, 10);
+    ctx.fillStyle = "#e8c038"; ctx.fillRect(bx - 12, by - 33 + bob, 24, 2);
+    ctx.fillStyle = "#5a3010"; ctx.fillRect(bx - 13, by - 35 + bob, 26, 3);
+    ctx.fillStyle = "#e8c038"; ctx.fillRect(bx - 3, by - 35 + bob, 6, 3);
 
     // ── CAPE ───────────────────────────────────────────────────────────
     ctx.fillStyle = "#aa1e1e";
     ctx.beginPath();
-    ctx.moveTo(bx-12, by-48+bob);
-    ctx.lineTo(bx-20+capeSwing,  by-24+capeSwing*0.3+bob);
-    ctx.lineTo(bx-16+capeSwing,  by -7+bob);
-    ctx.lineTo(bx-10, by -7+bob);
+    ctx.moveTo(bx - 12, by - 48 + bob);
+    ctx.lineTo(bx - 20 + capeSwing, by - 24 + capeSwing * 0.3 + bob);
+    ctx.lineTo(bx - 16 + capeSwing, by - 7 + bob);
+    ctx.lineTo(bx - 10, by - 7 + bob);
     ctx.closePath(); ctx.fill();
     ctx.fillStyle = "#dd2828";                                // cape highlight
     ctx.beginPath();
-    ctx.moveTo(bx-12, by-48+bob);
-    ctx.lineTo(bx-16+capeSwing*0.5, by-32+bob);
-    ctx.lineTo(bx-11, by-48+bob);
+    ctx.moveTo(bx - 12, by - 48 + bob);
+    ctx.lineTo(bx - 16 + capeSwing * 0.5, by - 32 + bob);
+    ctx.lineTo(bx - 11, by - 48 + bob);
     ctx.closePath(); ctx.fill();
 
     // ── BREASTPLATE ────────────────────────────────────────────────────
     ctx.fillStyle = "#4e5888";
-    ctx.fillRect(bx-13, by-48+bob, 26, 15);
+    ctx.fillRect(bx - 13, by - 48 + bob, 26, 15);
     ctx.fillStyle = "#3040a0";                                // blue inlay
-    ctx.fillRect(bx- 1, by-48+bob,  2, 15);
+    ctx.fillRect(bx - 1, by - 48 + bob, 2, 15);
     ctx.fillStyle = "#7888cc";                                // left bright
-    ctx.fillRect(bx-11, by-46+bob,  7, 11);
+    ctx.fillRect(bx - 11, by - 46 + bob, 7, 11);
     ctx.fillStyle = "#3e4878";                                // right shadow
-    ctx.fillRect(bx+ 4, by-46+bob,  6, 11);
+    ctx.fillRect(bx + 4, by - 46 + bob, 6, 11);
     ctx.fillStyle = "#e8c038";                                // gold trim
-    ctx.fillRect(bx-13, by-48+bob, 26,  2);
-    ctx.fillRect(bx-13, by-48+bob,  2, 15);
-    ctx.fillRect(bx+11, by-48+bob,  2, 15);
+    ctx.fillRect(bx - 13, by - 48 + bob, 26, 2);
+    ctx.fillRect(bx - 13, by - 48 + bob, 2, 15);
+    ctx.fillRect(bx + 11, by - 48 + bob, 2, 15);
     ctx.fillStyle = "#c8a030";                                // rivets
-    [[-9,-44],[7,-44],[-9,-38],[7,-38],[-9,-32],[7,-32]].forEach(([dx,dy]) => {
-      ctx.beginPath(); ctx.arc(bx+dx, by+dy+bob, 1.8, 0, Math.PI*2); ctx.fill();
+    [[-9, -44], [7, -44], [-9, -38], [7, -38], [-9, -32], [7, -32]].forEach(([dx, dy]) => {
+      ctx.beginPath(); ctx.arc(bx + dx, by + dy + bob, 1.8, 0, Math.PI * 2); ctx.fill();
     });
 
     // ── PAULDRONS ──────────────────────────────────────────────────────
     ctx.fillStyle = "#404878";
-    ctx.fillRect(bx-22+laX, by-52+bob, 12, 14);
-    ctx.fillRect(bx+10+raX, by-52+bob, 12, 14);
+    ctx.fillRect(bx - 22 + laX, by - 52 + bob, 12, 14);
+    ctx.fillRect(bx + 10 + raX, by - 52 + bob, 12, 14);
     ctx.fillStyle = "#e8c038";
-    ctx.fillRect(bx-22+laX, by-52+bob, 12, 2);
-    ctx.fillRect(bx+10+raX, by-52+bob, 12, 2);
+    ctx.fillRect(bx - 22 + laX, by - 52 + bob, 12, 2);
+    ctx.fillRect(bx + 10 + raX, by - 52 + bob, 12, 2);
     ctx.fillStyle = "#6070b0";                                // highlight
-    ctx.fillRect(bx-20+laX, by-50+bob,  6, 10);
-    ctx.fillRect(bx+12+raX, by-50+bob,  6, 10);
+    ctx.fillRect(bx - 20 + laX, by - 50 + bob, 6, 10);
+    ctx.fillRect(bx + 12 + raX, by - 50 + bob, 6, 10);
     ctx.fillStyle = "#c8a030";
-    ctx.beginPath(); ctx.arc(bx-17+laX, by-45+bob, 2.2, 0, Math.PI*2); ctx.fill();
-    ctx.beginPath(); ctx.arc(bx+17+raX, by-45+bob, 2.2, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(bx - 17 + laX, by - 45 + bob, 2.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(bx + 17 + raX, by - 45 + bob, 2.2, 0, Math.PI * 2); ctx.fill();
 
     // ── GORGET ─────────────────────────────────────────────────────────
-    ctx.fillStyle = "#4e5888"; ctx.fillRect(bx- 8, by-54+bob, 16, 7);
-    ctx.fillStyle = "#e8c038"; ctx.fillRect(bx- 8, by-54+bob, 16, 2);
+    ctx.fillStyle = "#4e5888"; ctx.fillRect(bx - 8, by - 54 + bob, 16, 7);
+    ctx.fillStyle = "#e8c038"; ctx.fillRect(bx - 8, by - 54 + bob, 16, 2);
 
     // ── HELMET ─────────────────────────────────────────────────────────
     ctx.fillStyle = "#4a62a8";
-    ctx.fillRect(bx-12, by-68+bob, 24, 16);
+    ctx.fillRect(bx - 12, by - 68 + bob, 24, 16);
     ctx.fillStyle = "#364888";
-    ctx.beginPath(); ctx.ellipse(bx, by-68+bob, 13, 8, 0, Math.PI, 0); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(bx, by - 68 + bob, 13, 8, 0, Math.PI, 0); ctx.fill();
     ctx.fillStyle = "#7088cc";                                // left highlight
-    ctx.fillRect(bx-10, by-66+bob,  5, 14);
+    ctx.fillRect(bx - 10, by - 66 + bob, 5, 14);
     ctx.fillStyle = "#38507a";                                // right shadow
-    ctx.fillRect(bx + 5, by-66+bob,  4, 14);
+    ctx.fillRect(bx + 5, by - 66 + bob, 4, 14);
     ctx.fillStyle = "#e8c038";
-    ctx.fillRect(bx-12, by-54+bob, 24, 2);
-    ctx.fillRect(bx-12, by-68+bob,  2, 16);
-    ctx.fillRect(bx+10, by-68+bob,  2, 16);
-    ctx.fillStyle = "#100e1e"; ctx.fillRect(bx-10, by-60+bob, 20, 8);
+    ctx.fillRect(bx - 12, by - 54 + bob, 24, 2);
+    ctx.fillRect(bx - 12, by - 68 + bob, 2, 16);
+    ctx.fillRect(bx + 10, by - 68 + bob, 2, 16);
+    ctx.fillStyle = "#100e1e"; ctx.fillRect(bx - 10, by - 60 + bob, 20, 8);
     const eyeC = hasWeapon ? "#ffaa00" : "#66aaff";
     ctx.fillStyle = eyeC; ctx.shadowColor = eyeC; ctx.shadowBlur = hasWeapon ? 18 : 9;
-    ctx.fillRect(bx-8, by-58+bob, 7, 3);
-    ctx.fillRect(bx+2, by-58+bob, 7, 3);
+    ctx.fillRect(bx - 8, by - 58 + bob, 7, 3);
+    ctx.fillRect(bx + 2, by - 58 + bob, 7, 3);
     ctx.shadowBlur = 0;
-    ctx.fillStyle = "#e8c038"; ctx.fillRect(bx-1, by-60+bob, 2, 8); // nose guard
+    ctx.fillStyle = "#e8c038"; ctx.fillRect(bx - 1, by - 60 + bob, 2, 8); // nose guard
     // Plume — vivid red with extra bob on jump
     const airBob = isAir ? Math.sin(t / 90) * 5 : 0;
-    ["#ff2828","#ff5050","#ff3838","#ff6060","#ff2828","#ee1818"].forEach((c, pi) => {
+    ["#ff2828", "#ff5050", "#ff3838", "#ff6060", "#ff2828", "#ee1818"].forEach((c, pi) => {
       const pph = 15 + Math.sin(t / 175 + pi * 0.9) * 6 + airBob;
       ctx.fillStyle = c;
       ctx.shadowColor = "#ff3030"; ctx.shadowBlur = 5;
@@ -1099,38 +1163,38 @@ function drawPixelPlayer(ctx: CanvasRenderingContext2D, p: Player, t: number) {
     if (!hasWeapon) {
       ctx.fillStyle = "#283458";
       ctx.beginPath();
-      ctx.moveTo(bx-22+laX, by-52+bob); ctx.lineTo(bx-28+laX, by-52+bob);
-      ctx.lineTo(bx-30+laX, by-36+bob); ctx.lineTo(bx-22+laX, by-28+bob);
-      ctx.lineTo(bx-14+laX, by-36+bob); ctx.lineTo(bx-16+laX, by-52+bob);
+      ctx.moveTo(bx - 22 + laX, by - 52 + bob); ctx.lineTo(bx - 28 + laX, by - 52 + bob);
+      ctx.lineTo(bx - 30 + laX, by - 36 + bob); ctx.lineTo(bx - 22 + laX, by - 28 + bob);
+      ctx.lineTo(bx - 14 + laX, by - 36 + bob); ctx.lineTo(bx - 16 + laX, by - 52 + bob);
       ctx.closePath(); ctx.fill();
       ctx.strokeStyle = "#e8c038"; ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(bx-22+laX, by-52+bob); ctx.lineTo(bx-28+laX, by-52+bob);
-      ctx.lineTo(bx-30+laX, by-36+bob); ctx.lineTo(bx-22+laX, by-28+bob);
-      ctx.lineTo(bx-14+laX, by-36+bob); ctx.lineTo(bx-16+laX, by-52+bob);
+      ctx.moveTo(bx - 22 + laX, by - 52 + bob); ctx.lineTo(bx - 28 + laX, by - 52 + bob);
+      ctx.lineTo(bx - 30 + laX, by - 36 + bob); ctx.lineTo(bx - 22 + laX, by - 28 + bob);
+      ctx.lineTo(bx - 14 + laX, by - 36 + bob); ctx.lineTo(bx - 16 + laX, by - 52 + bob);
       ctx.closePath(); ctx.stroke();
       ctx.fillStyle = "#cc2020";
-      ctx.fillRect(bx-24+laX, by-48+bob, 4, 14);
-      ctx.fillRect(bx-29+laX, by-44+bob, 12, 4);
+      ctx.fillRect(bx - 24 + laX, by - 48 + bob, 4, 14);
+      ctx.fillRect(bx - 29 + laX, by - 44 + bob, 12, 4);
       ctx.fillStyle = "rgba(255,255,255,0.15)";
-      ctx.fillRect(bx-27+laX, by-50+bob, 4, 12);
+      ctx.fillRect(bx - 27 + laX, by - 50 + bob, 4, 12);
     }
 
   } else {
     // ── CROUCHING ──────────────────────────────────────────────────────
-    ctx.fillStyle = "#4e5888"; ctx.fillRect(bx-14, by-30, 28, 22);
-    ctx.fillStyle = "#e8c038"; ctx.fillRect(bx-14, by-30, 28,  2);
-    ctx.fillStyle = "#4a62a8"; ctx.fillRect(bx-12, by-44, 24, 16);
-    ctx.fillStyle = "#7088cc"; ctx.fillRect(bx-10, by-42,  6, 12); // highlight
-    ctx.fillStyle = "#100e1e"; ctx.fillRect(bx-10, by-36, 20,  7); // visor
+    ctx.fillStyle = "#4e5888"; ctx.fillRect(bx - 14, by - 30, 28, 22);
+    ctx.fillStyle = "#e8c038"; ctx.fillRect(bx - 14, by - 30, 28, 2);
+    ctx.fillStyle = "#4a62a8"; ctx.fillRect(bx - 12, by - 44, 24, 16);
+    ctx.fillStyle = "#7088cc"; ctx.fillRect(bx - 10, by - 42, 6, 12); // highlight
+    ctx.fillStyle = "#100e1e"; ctx.fillRect(bx - 10, by - 36, 20, 7); // visor
     const eC2 = hasWeapon ? "#ffaa00" : "#66aaff";
     ctx.fillStyle = eC2; ctx.shadowColor = eC2; ctx.shadowBlur = 10;
-    ctx.fillRect(bx-8, by-34, 7, 3); ctx.fillRect(bx+2, by-34, 7, 3);
+    ctx.fillRect(bx - 8, by - 34, 7, 3); ctx.fillRect(bx + 2, by - 34, 7, 3);
     ctx.shadowBlur = 0;
     ctx.fillStyle = "#44405e";
-    ctx.fillRect(bx-14, by-8, 13, 8); ctx.fillRect(bx+1, by-8, 13, 8);
+    ctx.fillRect(bx - 14, by - 8, 13, 8); ctx.fillRect(bx + 1, by - 8, 13, 8);
     ctx.fillStyle = "#e8c038";
-    ctx.fillRect(bx-14, by-8, 13, 2); ctx.fillRect(bx+1, by-8, 13, 2);
+    ctx.fillRect(bx - 14, by - 8, 13, 2); ctx.fillRect(bx + 1, by - 8, 13, 2);
   }
 
   ctx.shadowBlur = 0; ctx.restore();
@@ -1144,48 +1208,53 @@ function drawPlayer(
   sprites: SpriteImages
 ) {
   const { invincible, weaponType } = p;
-  if (invincible > 0 && Math.floor(t/80)%2===1) return;
-
-  // No weapon → pixel art Mario-style character
-  if (weaponType === "none") {
-    drawPixelPlayer(ctx, p, t);
-    return;
-  }
+  if (invincible > 0 && Math.floor(t / 80) % 2 === 1) return;
 
   // Resolve which sprite key to use
   const stateKey = SPRITE_KEY[weaponType][p.animState] ?? SPRITE_KEY[weaponType]["idle"]!;
   const img = sprites[stateKey];
+  const meta = PLAYER_SPRITE_META[weaponType][p.animState] ?? PLAYER_SPRITE_META[weaponType]["idle"]!;
 
   const { x, y, w, h, facingRight } = p;
   // Center sprite horizontally on the physics body; align sprite bottom to physics body bottom
-  const drawX = x + w / 2 - DRAW_SZ / 2;
-  const drawY = y + h - DRAW_SZ + 8; // +8 accounts for sprite foot padding
+  const drawX = x + w / 2 - meta.drawW / 2;
+  const drawY = y + h - meta.drawH + meta.footOffset;
 
   ctx.save();
 
   // Flip when facing left (sprites default face right)
   if (!facingRight) {
-    ctx.translate(drawX + DRAW_SZ / 2, drawY + DRAW_SZ / 2);
+    ctx.translate(drawX + meta.drawW / 2, drawY + meta.drawH / 2);
     ctx.scale(-1, 1);
-    ctx.translate(-(drawX + DRAW_SZ / 2), -(drawY + DRAW_SZ / 2));
+    ctx.translate(-(drawX + meta.drawW / 2), -(drawY + meta.drawH / 2));
   }
 
-  const wm = WEAPON_META[weaponType];
-  ctx.shadowColor = wm.color;
+  const glowColor = weaponType === "none" ? "#8fd3ff" : WEAPON_META[weaponType].color;
+  ctx.shadowColor = glowColor;
   ctx.shadowBlur = 8;
 
   if (img && img.complete && img.naturalWidth > 0) {
+    const strideX = meta.strideX ?? meta.frameW;
+    const framesPerRow = meta.framesPerRow ?? 999;
+    const frameCol = p.animFrame % framesPerRow;
+    const frameRow = Math.floor(p.animFrame / framesPerRow);
+
+    const sourceX = (meta.sourceX ?? 0) + (frameCol + (meta.colOffset ?? 0)) * strideX;
+    const sourceY = meta.sourceY !== undefined
+      ? meta.sourceY + frameRow * (meta.rowStrideY ?? meta.frameH)
+      : (meta.row + frameRow) * meta.frameH;
+
     ctx.drawImage(
       img,
-      p.animFrame * FRAME_SZ, 0,   // source crop
-      FRAME_SZ, FRAME_SZ,
+      sourceX, sourceY,
+      meta.frameW, meta.frameH,
       drawX, drawY,                 // destination
-      DRAW_SZ, DRAW_SZ
+      meta.drawW, meta.drawH
     );
   } else {
     // Sprite not loaded yet — draw a colored placeholder
-    ctx.fillStyle = wm.color + "88";
-    ctx.fillRect(drawX + 10, drawY + 10, DRAW_SZ - 20, DRAW_SZ - 20);
+    ctx.fillStyle = glowColor + "88";
+    ctx.fillRect(drawX + 10, drawY + 10, meta.drawW - 20, meta.drawH - 20);
   }
 
   ctx.shadowBlur = 0;
@@ -1194,7 +1263,7 @@ function drawPlayer(
 
 // ─── Bat sprite draw ──────────────────────────────────────────────────────────
 function drawBatMonster(ctx: CanvasRenderingContext2D, m: Monster, sprites: SpriteImages) {
-  const cx   = m.x + m.w / 2;
+  const cx = m.x + m.w / 2;
   const drawX = cx - BAT_DRAW_W / 2;
   const drawY = m.y - 8; // slight upward visual shift
 
@@ -1203,9 +1272,9 @@ function drawBatMonster(ctx: CanvasRenderingContext2D, m: Monster, sprites: Spri
   let frameIdx = m.animFrame;
 
   if (m.dying) {
-    if (m.animFrame < 3)       { img = sprites["batFlyToFall"]; frameIdx = m.animFrame; }
-    else if (m.animFrame < 8)  { img = sprites["batFall"];      frameIdx = m.animFrame - 3; }
-    else                       { img = sprites["batDeath"];     frameIdx = Math.min(m.animFrame - 8, 3); }
+    if (m.animFrame < 3) { img = sprites["batFlyToFall"]; frameIdx = m.animFrame; }
+    else if (m.animFrame < 8) { img = sprites["batFall"]; frameIdx = m.animFrame - 3; }
+    else { img = sprites["batDeath"]; frameIdx = Math.min(m.animFrame - 8, 3); }
   } else if (m.hitFlash > 0 || m.animState === "hurt") {
     img = sprites["batHurt"]; frameIdx = Math.min(m.animFrame, 2);
   } else if (m.animState === "attack") {
@@ -1222,17 +1291,10 @@ function drawBatMonster(ctx: CanvasRenderingContext2D, m: Monster, sprites: Spri
 
   if (img && img.complete && img.naturalWidth > 0) {
     ctx.drawImage(img, frameIdx * BAT_FRAME_SZ, 0, BAT_FRAME_SZ, BAT_FRAME_SZ,
-                  drawX, drawY, BAT_DRAW_W, BAT_DRAW_H);
+      drawX, drawY, BAT_DRAW_W, BAT_DRAW_H);
   } else {
     ctx.fillStyle = m.buffed ? "#6a0808" : "#3a0808";
-    ctx.beginPath(); ctx.ellipse(cx, m.y + m.h/2, 24, 14, 0, 0, Math.PI*2); ctx.fill();
-  }
-
-  if (m.hitFlash > 0) {
-    ctx.globalAlpha = (m.hitFlash / 10) * 0.5;
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(drawX, drawY, BAT_DRAW_W, BAT_DRAW_H);
-    ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.ellipse(cx, m.y + m.h / 2, 24, 14, 0, 0, Math.PI * 2); ctx.fill();
   }
 
   ctx.shadowBlur = 0; ctx.restore();
@@ -1269,13 +1331,6 @@ function drawMimicMonster(ctx: CanvasRenderingContext2D, m: Monster, sprites: Sp
   } else {
     ctx.fillStyle = m.buffed ? "#8f3f64" : "#6d5565";
     ctx.fillRect(drawX + 28, drawY + 48, MIMIC_DRAW_W - 56, MIMIC_DRAW_H - 52);
-  }
-
-  if (m.hitFlash > 0) {
-    ctx.globalAlpha = (m.hitFlash / 10) * 0.55;
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(drawX, drawY, MIMIC_DRAW_W, MIMIC_DRAW_H);
-    ctx.globalAlpha = 1;
   }
 
   ctx.shadowBlur = 0;
@@ -1316,13 +1371,6 @@ function drawSlimeMonster(ctx: CanvasRenderingContext2D, m: Monster, sprites: Sp
     ctx.fill();
   }
 
-  if (m.hitFlash > 0) {
-    ctx.globalAlpha = (m.hitFlash / 10) * 0.55;
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(drawX, drawY, SLIME_DRAW_W, SLIME_DRAW_H);
-    ctx.globalAlpha = 1;
-  }
-
   ctx.shadowBlur = 0;
   ctx.restore();
 }
@@ -1333,7 +1381,7 @@ function drawSkeletonMonster(ctx: CanvasRenderingContext2D, m: Monster, t: numbe
   const cx = x + w / 2, by = y + h;
   const bone = hitFlash > 0 ? "#ffffff" : buffed ? "#ffd0d0" : "#ede0c0";
   const eyeC = buffed ? "#ff2020" : "#00ff66";
-  const bob  = Math.sin(t / 340) * 1.5;
+  const bob = Math.sin(t / 340) * 1.5;
 
   ctx.save();
   if (m.dir < 0) { ctx.translate(cx, 0); ctx.scale(-1, 1); ctx.translate(-cx, 0); }
@@ -1392,7 +1440,7 @@ function drawSkeletonMonster(ctx: CanvasRenderingContext2D, m: Monster, t: numbe
   ctx.fillRect(cx + 12, chY + 14, 3, 10 + swing * 0.3);
   ctx.fillStyle = "#6a4828"; ctx.fillRect(cx + 13, chY + 22 + swing * 0.4, 4, 18);
   ctx.fillStyle = "#c09050"; ctx.fillRect(cx + 14, chY + 18 + swing * 0.4, 2, 22);
-  ctx.fillStyle = "#e8c038"; ctx.fillRect(cx +  9, chY + 20 + swing * 0.4, 9, 3);
+  ctx.fillStyle = "#e8c038"; ctx.fillRect(cx + 9, chY + 20 + swing * 0.4, 9, 3);
 
   // Shield (left arm)
   ctx.fillStyle = bone; ctx.fillRect(cx - 14, chY, 3, 13);
@@ -1400,7 +1448,7 @@ function drawSkeletonMonster(ctx: CanvasRenderingContext2D, m: Monster, t: numbe
   ctx.strokeStyle = "#7060a0"; ctx.lineWidth = 1.5;
   ctx.strokeRect(cx - 24, chY + 2, 12, 18);
   ctx.fillStyle = "#9050c0"; ctx.fillRect(cx - 21, chY + 6, 6, 10);
-  ctx.fillStyle = "rgba(255,255,255,0.15)"; ctx.fillRect(cx-23, chY+3, 4, 10);
+  ctx.fillStyle = "rgba(255,255,255,0.15)"; ctx.fillRect(cx - 23, chY + 3, 4, 10);
 
   ctx.shadowBlur = 0; ctx.restore();
 }
@@ -1410,7 +1458,7 @@ function drawGoblinMonster(ctx: CanvasRenderingContext2D, m: Monster, t: number)
   const cx = x + w / 2, by = y + h;
   const skin = hitFlash > 0 ? "#ffffff" : buffed ? "#c8ff50" : "#90c038";
   const eyeC = buffed ? "#ff8800" : "#f8e020";
-  const bob  = Math.sin(t / 220) * 2.5;
+  const bob = Math.sin(t / 220) * 2.5;
 
   ctx.save();
   if (m.dir < 0) { ctx.translate(cx, 0); ctx.scale(-1, 1); ctx.translate(-cx, 0); }
@@ -1493,8 +1541,8 @@ function drawWraithMonster(ctx: CanvasRenderingContext2D, m: Monster, t: number)
   const { x, y, w, h, buffed, hitFlash } = m;
   const cx = x + w / 2;
   const floatOff = Math.sin(t / 560 + m.patrolCenter * 0.02) * 11 - 10;
-  const ey  = y + floatOff;
-  const by  = ey + h;
+  const ey = y + floatOff;
+  const by = ey + h;
   const pulse = 0.62 + Math.sin(t / 420) * 0.22;
   const alpha = hitFlash > 0 ? 1.0 : (buffed ? 0.92 : pulse);
   const eyeC = buffed ? "#ff2020" : "#ff1030";
@@ -1518,18 +1566,18 @@ function drawWraithMonster(ctx: CanvasRenderingContext2D, m: Monster, t: number)
   // Body — wispy tendrils at bottom
   ctx.globalAlpha = alpha;
   const bodyGrad = ctx.createLinearGradient(cx, ey + 8, cx, by + 18);
-  bodyGrad.addColorStop(0,   buffed ? "rgba(180,15,15,0.96)" : "rgba(100,20,150,0.95)");
+  bodyGrad.addColorStop(0, buffed ? "rgba(180,15,15,0.96)" : "rgba(100,20,150,0.95)");
   bodyGrad.addColorStop(0.65, buffed ? "rgba(120,8,8,0.75)" : "rgba(60,10,100,0.72)");
-  bodyGrad.addColorStop(1,    "transparent");
+  bodyGrad.addColorStop(1, "transparent");
   ctx.fillStyle = bodyGrad;
   ctx.beginPath();
   ctx.moveTo(cx - w / 2 + 2, ey + 12);
   ctx.lineTo(cx + w / 2 - 2, ey + 12);
   for (let ti = 4; ti >= 0; ti--) {
-    const tx   = cx - w / 2 + 2 + ti * ((w - 4) / 4);
+    const tx = cx - w / 2 + 2 + ti * ((w - 4) / 4);
     const tLen = 14 + Math.sin(t / 380 + ti * 1.4) * 7;
     ctx.lineTo(tx + 3, by + tLen * 0.6);
-    ctx.lineTo(tx,     by + tLen);
+    ctx.lineTo(tx, by + tLen);
     ctx.lineTo(tx - 3, by + tLen * 0.6);
   }
   ctx.lineTo(cx - w / 2 + 2, by);
@@ -1537,9 +1585,9 @@ function drawWraithMonster(ctx: CanvasRenderingContext2D, m: Monster, t: number)
 
   // Hood dome
   const hoodG = ctx.createRadialGradient(cx - 3, ey + 3, 0, cx, ey + 8, w / 2 + 6);
-  hoodG.addColorStop(0,   buffed ? "rgba(210,30,25,0.98)" : "rgba(130,28,180,0.97)");
+  hoodG.addColorStop(0, buffed ? "rgba(210,30,25,0.98)" : "rgba(130,28,180,0.97)");
   hoodG.addColorStop(0.6, buffed ? "rgba(150,12,12,0.82)" : "rgba(80,14,120,0.80)");
-  hoodG.addColorStop(1,   buffed ? "rgba(90,6,6,0.55)"   : "rgba(45,8,70,0.55)");
+  hoodG.addColorStop(1, buffed ? "rgba(90,6,6,0.55)" : "rgba(45,8,70,0.55)");
   ctx.fillStyle = hoodG;
   ctx.beginPath(); ctx.ellipse(cx, ey + 8, w / 2 + 4, h * 0.34, 0, Math.PI, 0); ctx.fill();
 
@@ -1581,24 +1629,20 @@ function drawMonster(ctx: CanvasRenderingContext2D, m: Monster, t: number, sprit
 
   // ── Dispatch per monster type ─────────────────────────────────────────
   if (m.monsterType === "rat") {
-    const cfg    = RAT_ANIM[m.animState];
-    const img    = sprites[cfg.key];
-    const drawX  = m.x + m.w / 2 - RAT_DRAW_W / 2;
-    const drawY  = m.y + m.h - RAT_DRAW_H + 10;
+    const cfg = RAT_ANIM[m.animState];
+    const img = sprites[cfg.key];
+    const drawX = m.x + m.w / 2 - RAT_DRAW_W / 2;
+    const drawY = m.y + m.h - RAT_DRAW_H + 10;
     ctx.save();
-    if (m.dir < 0) { ctx.translate(m.x+m.w/2,0); ctx.scale(-1,1); ctx.translate(-(m.x+m.w/2),0); }
-    if (m.buffed && !m.dying) { ctx.shadowColor="#ff1744"; ctx.shadowBlur=18; }
+    if (m.dir < 0) { ctx.translate(m.x + m.w / 2, 0); ctx.scale(-1, 1); ctx.translate(-(m.x + m.w / 2), 0); }
+    if (m.buffed && !m.dying) { ctx.shadowColor = "#ff1744"; ctx.shadowBlur = 18; }
     if (img && img.complete && img.naturalWidth > 0) {
-      ctx.drawImage(img, m.animFrame*RAT_FRAME_SZ, 0, RAT_FRAME_SZ, RAT_FRAME_SZ, drawX, drawY, RAT_DRAW_W, RAT_DRAW_H);
+      ctx.drawImage(img, m.animFrame * RAT_FRAME_SZ, 0, RAT_FRAME_SZ, RAT_FRAME_SZ, drawX, drawY, RAT_DRAW_W, RAT_DRAW_H);
     } else {
-      ctx.fillStyle=m.buffed?"#b71c1c":"#ef5350";
-      ctx.fillRect(drawX+8, drawY+8, RAT_DRAW_W-16, RAT_DRAW_H-16);
+      ctx.fillStyle = m.buffed ? "#b71c1c" : "#ef5350";
+      ctx.fillRect(drawX + 8, drawY + 8, RAT_DRAW_W - 16, RAT_DRAW_H - 16);
     }
-    if (m.hitFlash > 0) {
-      ctx.globalAlpha=(m.hitFlash/10)*0.55; ctx.fillStyle="#ffffff";
-      ctx.fillRect(drawX, drawY, RAT_DRAW_W, RAT_DRAW_H); ctx.globalAlpha=1;
-    }
-    ctx.shadowBlur=0; ctx.restore();
+    ctx.shadowBlur = 0; ctx.restore();
   } else if (m.monsterType === "bat") {
     drawBatMonster(ctx, m, sprites);
   } else if (m.monsterType === "mimic") {
@@ -1612,26 +1656,26 @@ function drawMonster(ctx: CanvasRenderingContext2D, m: Monster, t: number, sprit
 
   // ── Aggro "!" exclamation effect ───────────────────────────────────────
   if (m.aggroTimer > 0 && m.alive && !m.dying) {
-    const fade   = Math.min(1, m.aggroTimer / 20);        // fade in quick
-    const fadeOut= m.aggroTimer < 20 ? m.aggroTimer / 20 : 1; // fade out at end
-    const alpha  = fade * fadeOut;
-    const bobY   = m.y - 24 - Math.sin((90 - m.aggroTimer) * 0.2) * 6;
+    const fade = Math.min(1, m.aggroTimer / 20);        // fade in quick
+    const fadeOut = m.aggroTimer < 20 ? m.aggroTimer / 20 : 1; // fade out at end
+    const alpha = fade * fadeOut;
+    const bobY = m.y - 24 - Math.sin((90 - m.aggroTimer) * 0.2) * 6;
 
     ctx.save();
     ctx.globalAlpha = alpha;
     // Red glow circle behind "!"
     ctx.shadowColor = "#ff1744"; ctx.shadowBlur = 18;
-    ctx.fillStyle   = "rgba(255,23,68,0.25)";
+    ctx.fillStyle = "rgba(255,23,68,0.25)";
     ctx.beginPath(); ctx.arc(m.x + m.w / 2, bobY, 14, 0, Math.PI * 2); ctx.fill();
     // "!" text
     ctx.shadowColor = "#ff6d00"; ctx.shadowBlur = 12;
-    ctx.fillStyle   = "#ff4444";
-    ctx.font        = "bold 18px 'Press Start 2P', monospace";
-    ctx.textAlign   = "center";
-    ctx.textBaseline= "middle";
+    ctx.fillStyle = "#ff4444";
+    ctx.font = "bold 18px 'Press Start 2P', monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
     ctx.fillText("!", m.x + m.w / 2, bobY);
-    ctx.textBaseline= "alphabetic";
-    ctx.shadowBlur  = 0;
+    ctx.textBaseline = "alphabetic";
+    ctx.shadowBlur = 0;
     ctx.globalAlpha = 1;
     ctx.restore();
   }
@@ -1642,36 +1686,36 @@ function drawMonster(ctx: CanvasRenderingContext2D, m: Monster, t: number, sprit
     ctx.shadowColor = "#ff1744"; ctx.shadowBlur = 14;
     ctx.strokeStyle = "rgba(255,23,68,0.5)"; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.arc(m.x + m.w / 2, m.y + m.h / 2, m.w / 2 + 5, 0, Math.PI * 2); ctx.stroke();
-    ctx.shadowBlur  = 0;
+    ctx.shadowBlur = 0;
     ctx.restore();
   }
 
   // ── Buffed label ─────────────────────────────────────────────────────────
   if (m.buffed && m.alive && !m.dying) {
-    ctx.fillStyle  = "#ff6d00";
-    ctx.font       = "bold 8px 'Press Start 2P', monospace";
-    ctx.textAlign  = "center";
+    ctx.fillStyle = "#ff6d00";
+    ctx.font = "bold 8px 'Press Start 2P', monospace";
+    ctx.textAlign = "center";
     ctx.fillText("BUFF×" + Math.pow(2, m.buffCount), m.x + m.w / 2, m.y - 14);
   }
 }
 
 /** Floating math-question block */
 function drawMathBlock(ctx: CanvasRenderingContext2D, b: MathBlock, t: number) {
-  if (!b.active||b.hit) return;
-  const fy=b.y+Math.sin(t/400+b.floatBase)*5;
-  ctx.shadowColor="#ffd54f"; ctx.shadowBlur=14;
-  ctx.fillStyle="#ffa000"; ctx.fillRect(b.x-22,fy-22,44,44);
-  ctx.fillStyle="#ffd54f"; ctx.fillRect(b.x-18,fy-18,36,36);
-  ctx.fillStyle="#fff9c4"; ctx.fillRect(b.x-18,fy-18,10,5); ctx.fillRect(b.x-18,fy-18,5,10);
-  ctx.shadowBlur=0;
-  ctx.fillStyle="#bf360c"; ctx.font="bold 20px 'Press Start 2P',monospace";
-  ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText("?",b.x,fy+2); ctx.textBaseline="alphabetic";
+  if (!b.active || b.hit) return;
+  const fy = b.y + Math.sin(t / 400 + b.floatBase) * 5;
+  ctx.shadowColor = "#ffd54f"; ctx.shadowBlur = 14;
+  ctx.fillStyle = "#ffa000"; ctx.fillRect(b.x - 22, fy - 22, 44, 44);
+  ctx.fillStyle = "#ffd54f"; ctx.fillRect(b.x - 18, fy - 18, 36, 36);
+  ctx.fillStyle = "#fff9c4"; ctx.fillRect(b.x - 18, fy - 18, 10, 5); ctx.fillRect(b.x - 18, fy - 18, 5, 10);
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "#bf360c"; ctx.font = "bold 20px 'Press Start 2P',monospace";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("?", b.x, fy + 2); ctx.textBaseline = "alphabetic";
 }
 
 /** Princess at end of map */
 function drawPrincess(ctx: CanvasRenderingContext2D, px: number, py: number, t: number) {
   const cw = 40, ch = 68;
-  const cx  = px + cw / 2;
+  const cx = px + cw / 2;
   const bob = Math.sin(t / 680) * 2.5;
   const dSw = Math.sin(t / 520) * 3.5; // dress swing
 
@@ -1681,13 +1725,13 @@ function drawPrincess(ctx: CanvasRenderingContext2D, px: number, py: number, t: 
   // === Orbiting sparkle stars ===
   for (let i = 0; i < 7; i++) {
     const ang = t / 650 + i * (Math.PI * 2 / 7);
-    const r   = 38 + Math.sin(t / 400 + i) * 6;
-    const sx  = cx + Math.cos(ang) * r;
-    const sy  = py + ch / 3 + Math.sin(ang) * r * 0.35;
-    const ss  = 1.5 + Math.sin(t / 280 + i) * 1;
+    const r = 38 + Math.sin(t / 400 + i) * 6;
+    const sx = cx + Math.cos(ang) * r;
+    const sy = py + ch / 3 + Math.sin(ang) * r * 0.35;
+    const ss = 1.5 + Math.sin(t / 280 + i) * 1;
     ctx.save();
     ctx.shadowColor = "#ffd700"; ctx.shadowBlur = 10;
-    ctx.fillStyle   = "#fff9c4";
+    ctx.fillStyle = "#fff9c4";
     ctx.beginPath(); ctx.arc(sx, sy, ss, 0, Math.PI * 2); ctx.fill();
     // 4-point star rays
     ctx.fillStyle = "#ffd700";
@@ -1699,10 +1743,10 @@ function drawPrincess(ctx: CanvasRenderingContext2D, px: number, py: number, t: 
 
   // === Flowing dress ===
   const dg = ctx.createLinearGradient(cx - cw, py + 28, cx + cw, py + ch + 12);
-  dg.addColorStop(0,    "#f8bbd0");
+  dg.addColorStop(0, "#f8bbd0");
   dg.addColorStop(0.35, "#e91e8c");
   dg.addColorStop(0.75, "#c2185b");
-  dg.addColorStop(1,    "#880e4f");
+  dg.addColorStop(1, "#880e4f");
   ctx.fillStyle = dg;
   ctx.beginPath();
   ctx.moveTo(cx - 10, py + 28);
@@ -1789,14 +1833,14 @@ function drawPrincess(ctx: CanvasRenderingContext2D, px: number, py: number, t: 
   ctx.fillRect(cx - 13, py - 22, 26, 10); // base band
   ctx.fillStyle = "#c8a030"; ctx.fillRect(cx - 13, py - 14, 26, 2); // shadow edge
   const crownPts = [0, 0.25, 0.5, 0.75, 1.0];
-  const crownH   = [14, 10, 16, 10, 14];
-  const gemCols  = ["#ff1744", "#2196f3", "#ffd700", "#4caf50", "#ff1744"];
+  const crownH = [14, 10, 16, 10, 14];
+  const gemCols = ["#ff1744", "#2196f3", "#ffd700", "#4caf50", "#ff1744"];
   crownPts.forEach((frac, i) => {
     const cpx = cx - 13 + frac * 26;
     ctx.fillStyle = "#ffd700";
     ctx.fillRect(cpx - 3, py - 22 - crownH[i], 6, crownH[i]);
     // Gem at top
-    ctx.fillStyle  = gemCols[i];
+    ctx.fillStyle = gemCols[i];
     ctx.shadowColor = gemCols[i]; ctx.shadowBlur = 10;
     ctx.beginPath(); ctx.arc(cpx, py - 22 - crownH[i] + 3, 3.5, 0, Math.PI * 2); ctx.fill();
     ctx.shadowBlur = 0;
@@ -1826,11 +1870,11 @@ function drawPrincess(ctx: CanvasRenderingContext2D, px: number, py: number, t: 
 /** Particle system render */
 function drawParticles(ctx: CanvasRenderingContext2D, particles: Particle[]) {
   particles.forEach(p => {
-    const a=p.life/p.maxLife;
-    ctx.globalAlpha=a; ctx.shadowColor=p.color; ctx.shadowBlur=6; ctx.fillStyle=p.color;
-    ctx.beginPath(); ctx.arc(p.x,p.y,p.size*a,0,Math.PI*2); ctx.fill();
+    const a = p.life / p.maxLife;
+    ctx.globalAlpha = a; ctx.shadowColor = p.color; ctx.shadowBlur = 6; ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.size * a, 0, Math.PI * 2); ctx.fill();
   });
-  ctx.globalAlpha=1; ctx.shadowBlur=0;
+  ctx.globalAlpha = 1; ctx.shadowBlur = 0;
 }
 
 function drawHeartIcon(
@@ -1878,83 +1922,83 @@ function drawHeartPickup(ctx: CanvasRenderingContext2D, heart: HeartPickup, t: n
 
 /** HUD bar */
 function drawHUD(ctx: CanvasRenderingContext2D, p: Player, score: number) {
-  ctx.fillStyle="rgba(0,0,0,0.62)"; ctx.fillRect(0,0,CW,52);
+  ctx.fillStyle = "rgba(0,0,0,0.62)"; ctx.fillRect(0, 0, CW, 52);
 
   // Hearts
-  ctx.font="11px 'Press Start 2P',monospace"; ctx.fillStyle="#ef5350"; ctx.textAlign="left"; ctx.fillText("HP",12,33);
-  for (let i=0; i<3; i++) {
-    const filled=i<p.health;
-    ctx.shadowColor=filled?"#ef5350":"transparent"; ctx.shadowBlur=filled?8:0;
-    drawHeartIcon(ctx, 58+i*30, 14, 10, filled?"#ef5350":"#37474f");
+  ctx.font = "11px 'Press Start 2P',monospace"; ctx.fillStyle = "#ef5350"; ctx.textAlign = "left"; ctx.fillText("HP", 12, 33);
+  for (let i = 0; i < 3; i++) {
+    const filled = i < p.health;
+    ctx.shadowColor = filled ? "#ef5350" : "transparent"; ctx.shadowBlur = filled ? 8 : 0;
+    drawHeartIcon(ctx, 58 + i * 30, 14, 10, filled ? "#ef5350" : "#37474f");
   }
-  ctx.shadowBlur=0;
+  ctx.shadowBlur = 0;
 
   // Score
-  ctx.fillStyle="#ffd54f"; ctx.shadowColor="#ffd54f"; ctx.shadowBlur=4;
-  ctx.font="9px 'Press Start 2P',monospace"; ctx.textAlign="center"; ctx.fillText("SCORE",CW/2,18);
-  ctx.font="13px 'Press Start 2P',monospace"; ctx.fillText(String(score).padStart(6,"0"),CW/2,38);
-  ctx.shadowBlur=0;
+  ctx.fillStyle = "#ffd54f"; ctx.shadowColor = "#ffd54f"; ctx.shadowBlur = 4;
+  ctx.font = "9px 'Press Start 2P',monospace"; ctx.textAlign = "center"; ctx.fillText("SCORE", CW / 2, 18);
+  ctx.font = "13px 'Press Start 2P',monospace"; ctx.fillText(String(score).padStart(6, "0"), CW / 2, 38);
+  ctx.shadowBlur = 0;
 
   // Weapon timer bar
   if (p.hasWeapon && p.weaponType !== "none") {
-    const wm=WEAPON_META[p.weaponType as Exclude<WeaponType,"none">];
-    const ratio=p.weaponTimer/600;
-    ctx.fillStyle="rgba(0,0,0,0.4)"; ctx.fillRect(CW-146,6,134,40);
-    ctx.fillStyle=wm.color+"33"; ctx.fillRect(CW-140,26,122,14);
-    ctx.fillStyle=wm.color; ctx.shadowColor=wm.color; ctx.shadowBlur=8;
-    ctx.fillRect(CW-140,26,Math.round(122*ratio),14);
-    ctx.strokeStyle=wm.color; ctx.lineWidth=1; ctx.shadowBlur=0; ctx.strokeRect(CW-140,26,122,14);
-    ctx.fillStyle="#fff"; ctx.font="8px 'Press Start 2P',monospace"; ctx.textAlign="right";
-    ctx.fillText(wm.label, CW-10,20);
-    ctx.fillStyle=wm.color; ctx.fillText(`${Math.ceil(p.weaponTimer/60)}s`,CW-10,48);
+    const wm = WEAPON_META[p.weaponType as Exclude<WeaponType, "none">];
+    const ratio = p.weaponTimer / 600;
+    ctx.fillStyle = "rgba(0,0,0,0.4)"; ctx.fillRect(CW - 146, 6, 134, 40);
+    ctx.fillStyle = wm.color + "33"; ctx.fillRect(CW - 140, 26, 122, 14);
+    ctx.fillStyle = wm.color; ctx.shadowColor = wm.color; ctx.shadowBlur = 8;
+    ctx.fillRect(CW - 140, 26, Math.round(122 * ratio), 14);
+    ctx.strokeStyle = wm.color; ctx.lineWidth = 1; ctx.shadowBlur = 0; ctx.strokeRect(CW - 140, 26, 122, 14);
+    ctx.fillStyle = "#fff"; ctx.font = "8px 'Press Start 2P',monospace"; ctx.textAlign = "right";
+    ctx.fillText(wm.label, CW - 10, 20);
+    ctx.fillStyle = wm.color; ctx.fillText(`${Math.ceil(p.weaponTimer / 60)}s`, CW - 10, 48);
   }
 
   // Controls hint
-  ctx.fillStyle="rgba(0,0,0,0.45)"; ctx.fillRect(0,CH-20,CW,20);
-  ctx.fillStyle="rgba(176,196,222,0.5)"; ctx.font="6px 'Press Start 2P',monospace"; ctx.textAlign="center";
-  ctx.fillText("WASD / ARROWS: MOVE  •  W / SPACE: JUMP  •  S: CROUCH  •  CLICK: ATTACK",CW/2,CH-7);
+  ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(0, CH - 20, CW, 20);
+  ctx.fillStyle = "rgba(176,196,222,0.5)"; ctx.font = "6px 'Press Start 2P',monospace"; ctx.textAlign = "center";
+  ctx.fillText("WASD / ARROWS: MOVE  •  W / SPACE: JUMP  •  S: CROUCH  •  CLICK: ATTACK", CW / 2, CH - 7);
 }
 
 // ─── React UI overlays ────────────────────────────────────────────────────────
 function Overlay({ children }: { children: React.ReactNode }) {
   return (
     <div className="absolute inset-0 flex items-center justify-center"
-      style={{ background:"rgba(6,6,32,0.9)", backdropFilter:"blur(3px)" }}>
+      style={{ background: "rgba(6,6,32,0.9)", backdropFilter: "blur(3px)" }}>
       {children}
     </div>
   );
 }
-function PixelBtn({ children, onClick, color="#4fc3f7" }: { children:React.ReactNode; onClick:()=>void; color?:string }) {
+function PixelBtn({ children, onClick, color = "#4fc3f7" }: { children: React.ReactNode; onClick: () => void; color?: string }) {
   return (
     <button onClick={onClick}
-      style={{ fontFamily:"'Press Start 2P',monospace", color, borderColor:color, fontSize:11 }}
+      style={{ fontFamily: "'Press Start 2P',monospace", color, borderColor: color, fontSize: 11 }}
       className="px-6 py-3 border-2 bg-transparent cursor-pointer hover:bg-white/10 active:scale-95 select-none transition-all">
       {children}
     </button>
   );
 }
 
-function StartScreen({ onStart }: { onStart:()=>void }) {
+function StartScreen({ onStart }: { onStart: () => void }) {
   return (
     <Overlay>
       <div className="flex flex-col items-center gap-5 text-center px-6">
-        <div style={{ fontFamily:"'Press Start 2P',monospace" }}>
-          <div style={{ color:"#ffd54f", fontSize:22, textShadow:"0 0 20px #ffd54f", lineHeight:1.6 }}>MATH</div>
-          <div style={{ color:"#4fc3f7", fontSize:18, textShadow:"0 0 16px #4fc3f7", lineHeight:1.6 }}>ADVENTURE</div>
-          <div style={{ color:"#f48fb1", fontSize:9, marginTop:4, opacity:0.8 }}>Rescue the Princess!</div>
+        <div style={{ fontFamily: "'Press Start 2P',monospace" }}>
+          <div style={{ color: "#ffd54f", fontSize: 22, textShadow: "0 0 20px #ffd54f", lineHeight: 1.6 }}>MATH</div>
+          <div style={{ color: "#4fc3f7", fontSize: 18, textShadow: "0 0 16px #4fc3f7", lineHeight: 1.6 }}>ADVENTURE</div>
+          <div style={{ color: "#f48fb1", fontSize: 9, marginTop: 4, opacity: 0.8 }}>Rescue the Princess!</div>
         </div>
 
         {/* Weapon class showcase */}
-        <div className="flex gap-3" style={{ fontFamily:"'Press Start 2P',monospace", fontSize:7 }}>
-          {(["archer","warrior"] as const).map(w => {
+        <div className="flex gap-3" style={{ fontFamily: "'Press Start 2P',monospace", fontSize: 7 }}>
+          {(["archer", "warrior"] as const).map(w => {
             const wm = WEAPON_META[w];
             return (
               <div key={w} className="border p-3 text-center flex flex-col gap-1"
-                style={{ borderColor:wm.color+"60", color:wm.color, background:wm.color+"0d", minWidth:90 }}>
-                <div style={{ fontSize:11 }}>{w==="archer"?"🏹":"⚔️"}</div>
+                style={{ borderColor: wm.color + "60", color: wm.color, background: wm.color + "0d", minWidth: 90 }}>
+                <div style={{ fontSize: 11 }}>{w === "archer" ? "🏹" : "⚔️"}</div>
                 <div>{w.toUpperCase()}</div>
-                <div style={{ color:"rgba(255,255,255,0.5)", fontSize:6 }}>
-                  {w==="archer" ? "Shoots arrows" : "Melee slash"}
+                <div style={{ color: "rgba(255,255,255,0.5)", fontSize: 6 }}>
+                  {w === "archer" ? "Shoots arrows" : "Melee slash"}
                 </div>
               </div>
             );
@@ -1962,14 +2006,14 @@ function StartScreen({ onStart }: { onStart:()=>void }) {
         </div>
 
         <div className="border border-[rgba(79,195,247,0.3)] p-4 text-left max-w-xs"
-          style={{ fontFamily:"'Press Start 2P',monospace", fontSize:7, color:"#b0c4de", lineHeight:2.2 }}>
-          <div style={{ color:"#4fc3f7", marginBottom:6 }}>HOW TO PLAY</div>
+          style={{ fontFamily: "'Press Start 2P',monospace", fontSize: 7, color: "#b0c4de", lineHeight: 2.2 }}>
+          <div style={{ color: "#4fc3f7", marginBottom: 6 }}>HOW TO PLAY</div>
           <div>WASD / ← → ↑ — Move &amp; Jump</div>
           <div>S — Crouch / fast fall</div>
           <div>🖱 CLICK — Attack (when armed)</div>
-          <div style={{ color:"#ffd54f", marginTop:6 }}>Hit ? Blocks → Math Quiz</div>
-          <div style={{ color:"#a5d6a7" }}>✓ Correct → Random weapon!</div>
-          <div style={{ color:"#ef9a9a" }}>✗ Wrong → Monster BUFFED</div>
+          <div style={{ color: "#ffd54f", marginTop: 6 }}>Hit ? Blocks → Math Quiz</div>
+          <div style={{ color: "#a5d6a7" }}>✓ Correct → Random weapon!</div>
+          <div style={{ color: "#ef9a9a" }}>✗ Wrong → Monster BUFFED</div>
         </div>
 
         <PixelBtn onClick={onStart} color="#ffd54f">▶ START GAME</PixelBtn>
@@ -1978,15 +2022,15 @@ function StartScreen({ onStart }: { onStart:()=>void }) {
   );
 }
 
-function WinScreen({ score, onRestart }: { score:number; onRestart:()=>void }) {
+function WinScreen({ score, onRestart }: { score: number; onRestart: () => void }) {
   return (
     <Overlay>
       <div className="flex flex-col items-center gap-6 text-center">
-        <div style={{ fontFamily:"'Press Start 2P',monospace" }}>
-          <div style={{ color:"#f48fb1", fontSize:20, textShadow:"0 0 24px #f48fb1", lineHeight:1.8 }}>YOU WIN!</div>
-          <div style={{ color:"#ffd54f", fontSize:11, marginTop:6 }}>Princess Saved!</div>
-          <div style={{ color:"#4fc3f7", fontSize:9, marginTop:16 }}>FINAL SCORE</div>
-          <div style={{ color:"#ffd54f", fontSize:22, marginTop:8, textShadow:"0 0 16px #ffd54f" }}>{String(score).padStart(6,"0")}</div>
+        <div style={{ fontFamily: "'Press Start 2P',monospace" }}>
+          <div style={{ color: "#f48fb1", fontSize: 20, textShadow: "0 0 24px #f48fb1", lineHeight: 1.8 }}>YOU WIN!</div>
+          <div style={{ color: "#ffd54f", fontSize: 11, marginTop: 6 }}>Princess Saved!</div>
+          <div style={{ color: "#4fc3f7", fontSize: 9, marginTop: 16 }}>FINAL SCORE</div>
+          <div style={{ color: "#ffd54f", fontSize: 22, marginTop: 8, textShadow: "0 0 16px #ffd54f" }}>{String(score).padStart(6, "0")}</div>
         </div>
         <PixelBtn onClick={onRestart} color="#f48fb1">▶ PLAY AGAIN</PixelBtn>
       </div>
@@ -1994,15 +2038,15 @@ function WinScreen({ score, onRestart }: { score:number; onRestart:()=>void }) {
   );
 }
 
-function LoseScreen({ score, onRestart }: { score:number; onRestart:()=>void }) {
+function LoseScreen({ score, onRestart }: { score: number; onRestart: () => void }) {
   return (
     <Overlay>
       <div className="flex flex-col items-center gap-6 text-center">
-        <div style={{ fontFamily:"'Press Start 2P',monospace" }}>
-          <div style={{ color:"#ef5350", fontSize:20, textShadow:"0 0 24px #ef5350", lineHeight:1.8 }}>GAME OVER</div>
-          <div style={{ color:"#b0c4de", fontSize:9, marginTop:8 }}>The princess is still waiting...</div>
-          <div style={{ color:"#4fc3f7", fontSize:9, marginTop:16 }}>SCORE</div>
-          <div style={{ color:"#ffd54f", fontSize:20, marginTop:8 }}>{String(score).padStart(6,"0")}</div>
+        <div style={{ fontFamily: "'Press Start 2P',monospace" }}>
+          <div style={{ color: "#ef5350", fontSize: 20, textShadow: "0 0 24px #ef5350", lineHeight: 1.8 }}>GAME OVER</div>
+          <div style={{ color: "#b0c4de", fontSize: 9, marginTop: 8 }}>The princess is still waiting...</div>
+          <div style={{ color: "#4fc3f7", fontSize: 9, marginTop: 16 }}>SCORE</div>
+          <div style={{ color: "#ffd54f", fontSize: 20, marginTop: 8 }}>{String(score).padStart(6, "0")}</div>
         </div>
         <PixelBtn onClick={onRestart} color="#ef5350">▶ TRY AGAIN</PixelBtn>
       </div>
@@ -2010,30 +2054,30 @@ function LoseScreen({ score, onRestart }: { score:number; onRestart:()=>void }) 
   );
 }
 
-function QuizOverlay({ quiz, onAnswer }: { quiz:QuizState; onAnswer:(i:number)=>void }) {
-  const q=quiz.question!;
-  const labels=["","⭐ EASY","⭐⭐ MEDIUM","⭐⭐⭐ HARD","⭐⭐⭐⭐ EXPERT"];
-  const colors=["","#a5d6a7","#ffd54f","#ff8a65","#ef5350"];
+function QuizOverlay({ quiz, onAnswer }: { quiz: QuizState; onAnswer: (i: number) => void }) {
+  const q = quiz.question!;
+  const labels = ["", "⭐ EASY", "⭐⭐ MEDIUM", "⭐⭐⭐ HARD", "⭐⭐⭐⭐ EXPERT"];
+  const colors = ["", "#a5d6a7", "#ffd54f", "#ff8a65", "#ef5350"];
   return (
     <Overlay>
-      <div className="flex flex-col gap-4 w-full max-w-sm px-4" style={{ fontFamily:"'Press Start 2P',monospace" }}>
-        <div className="border-2 border-[#ffd54f] p-4" style={{ background:"rgba(255,213,79,0.07)" }}>
-          <div style={{ color:colors[quiz.difficulty]||"#ef5350", fontSize:8, marginBottom:6 }}>{labels[quiz.difficulty]||"EXPERT"}</div>
-          <div style={{ color:"#4fc3f7", fontSize:7, marginBottom:6 }}>⚠ PAUSED — Answer to continue!</div>
-          <div style={{ color:"#e8f4f8", fontSize:12, lineHeight:1.9, whiteSpace:"pre-line" }}>{q.question}</div>
+      <div className="flex flex-col gap-4 w-full max-w-sm px-4" style={{ fontFamily: "'Press Start 2P',monospace" }}>
+        <div className="border-2 border-[#ffd54f] p-4" style={{ background: "rgba(255,213,79,0.07)" }}>
+          <div style={{ color: colors[quiz.difficulty] || "#ef5350", fontSize: 8, marginBottom: 6 }}>{labels[quiz.difficulty] || "EXPERT"}</div>
+          <div style={{ color: "#4fc3f7", fontSize: 7, marginBottom: 6 }}>⚠ PAUSED — Answer to continue!</div>
+          <div style={{ color: "#e8f4f8", fontSize: 12, lineHeight: 1.9, whiteSpace: "pre-line" }}>{q.question}</div>
         </div>
-        <div className="flex gap-2 text-center" style={{ fontSize:6.5 }}>
-          <div className="flex-1 border border-[rgba(165,214,167,0.4)] py-2" style={{ color:"#a5d6a7", background:"rgba(165,214,167,0.06)" }}>
-            ✓ CORRECT<br /><span style={{ color:"#81c784" }}>Random Weapon!</span>
+        <div className="flex gap-2 text-center" style={{ fontSize: 6.5 }}>
+          <div className="flex-1 border border-[rgba(165,214,167,0.4)] py-2" style={{ color: "#a5d6a7", background: "rgba(165,214,167,0.06)" }}>
+            ✓ CORRECT<br /><span style={{ color: "#81c784" }}>Random Weapon!</span>
           </div>
-          <div className="flex-1 border border-[rgba(239,83,80,0.4)] py-2" style={{ color:"#ef9a9a", background:"rgba(239,83,80,0.06)" }}>
-            ✗ WRONG<br /><span style={{ color:"#ef5350" }}>Monster BUFFS!</span>
+          <div className="flex-1 border border-[rgba(239,83,80,0.4)] py-2" style={{ color: "#ef9a9a", background: "rgba(239,83,80,0.06)" }}>
+            ✗ WRONG<br /><span style={{ color: "#ef5350" }}>Monster BUFFS!</span>
           </div>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          {q.options.map((opt,i)=>(
-            <button key={i} onClick={()=>onAnswer(i)}
-              style={{ fontFamily:"'Press Start 2P',monospace", fontSize:14, color:"#ffd54f", borderColor:"#ffd54f" }}
+          {q.options.map((opt, i) => (
+            <button key={i} onClick={() => onAnswer(i)}
+              style={{ fontFamily: "'Press Start 2P',monospace", fontSize: 14, color: "#ffd54f", borderColor: "#ffd54f" }}
               className="border-2 py-4 bg-transparent cursor-pointer hover:bg-[rgba(255,213,79,0.15)] active:scale-95 select-none transition-all">
               {opt}
             </button>
@@ -2044,13 +2088,13 @@ function QuizOverlay({ quiz, onAnswer }: { quiz:QuizState; onAnswer:(i:number)=>
   );
 }
 
-function MobileBtn({ label, keysRef, keyName }: { label:string; keysRef:React.MutableRefObject<Set<string>>; keyName:string }) {
+function MobileBtn({ label, keysRef, keyName }: { label: string; keysRef: React.MutableRefObject<Set<string>>; keyName: string }) {
   return (
     <button
-      onPointerDown={()=>keysRef.current.add(keyName)}
-      onPointerUp={()=>keysRef.current.delete(keyName)}
-      onPointerLeave={()=>keysRef.current.delete(keyName)}
-      style={{ fontFamily:"'Press Start 2P',monospace", fontSize:14, color:"#4fc3f7", borderColor:"#4fc3f7" }}
+      onPointerDown={() => keysRef.current.add(keyName)}
+      onPointerUp={() => keysRef.current.delete(keyName)}
+      onPointerLeave={() => keysRef.current.delete(keyName)}
+      style={{ fontFamily: "'Press Start 2P',monospace", fontSize: 14, color: "#4fc3f7", borderColor: "#4fc3f7" }}
       className="w-14 h-14 border-2 bg-transparent active:bg-[rgba(79,195,247,0.2)] select-none touch-none">
       {label}
     </button>
@@ -2060,40 +2104,40 @@ function MobileBtn({ label, keysRef, keyName }: { label:string; keysRef:React.Mu
 // ─── Main App ─────────────────────────────────────────────────────────────────
 function makeInitPlayer(): Player {
   return {
-    x:100, y:GROUND_Y-50, vx:0, vy:0,
-    onGround:false, facingRight:true,
-    hasWeapon:false, weaponTimer:0, weaponType:"none",
-    health:3, invincible:0, w:32, h:48,
-    crouching:false, attackCooldown:0,
-    animState:"idle", animFrame:0, animFrameTimer:0,
-    isOneShot:false, attackVariant:0,
+    x: 100, y: GROUND_Y - 50, vx: 0, vy: 0,
+    onGround: false, facingRight: true,
+    hasWeapon: false, weaponTimer: 0, weaponType: "none",
+    health: 3, invincible: 0, w: 32, h: 48,
+    crouching: false, attackCooldown: 0,
+    animState: "idle", animFrame: 0, animFrameTimer: 0,
+    isOneShot: false, attackVariant: 0,
   };
 }
 
 export default function App() {
-  const canvasRef   = useRef<HTMLCanvasElement>(null);
-  const stateRef    = useRef<"start"|"playing"|"paused"|"win"|"lose">("start");
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const stateRef = useRef<"start" | "playing" | "paused" | "win" | "lose">("start");
   const [screen, setScreen] = useState<typeof stateRef.current>("start");
-  const [quiz, setQuiz]     = useState<QuizState>({ active:false, question:null, monsterId:null, blockId:null, difficulty:1 });
-  const [score, setScore]   = useState(0);
+  const [quiz, setQuiz] = useState<QuizState>({ active: false, question: null, monsterId: null, blockId: null, difficulty: 1 });
+  const [score, setScore] = useState(0);
 
-  const playerRef   = useRef<Player>(makeInitPlayer());
-  const { monsters:initM, blocks:initB } = makeMonstersAndBlocks();
+  const playerRef = useRef<Player>(makeInitPlayer());
+  const { monsters: initM, blocks: initB } = makeMonstersAndBlocks();
   const monstersRef = useRef<Monster[]>(initM);
-  const blocksRef   = useRef<MathBlock[]>(initB);
-  const heartRef    = useRef<HeartPickup>(makeHeartPickup());
-  const bulletsRef  = useRef<Bullet[]>([]);
-  const particlesRef= useRef<Particle[]>([]);
-  const starsRef    = useRef<ShootingStar[]>([]);
-  const cameraRef   = useRef(0);
-  const keysRef     = useRef(new Set<string>());
-  const scoreRef    = useRef(0);
-  const rafRef      = useRef(0);
+  const blocksRef = useRef<MathBlock[]>(initB);
+  const heartRef = useRef<HeartPickup>(makeHeartPickup());
+  const bulletsRef = useRef<Bullet[]>([]);
+  const particlesRef = useRef<Particle[]>([]);
+  const starsRef = useRef<ShootingStar[]>([]);
+  const cameraRef = useRef(0);
+  const keysRef = useRef(new Set<string>());
+  const scoreRef = useRef(0);
+  const rafRef = useRef(0);
   const bulletIdRef = useRef(0);
   const lastStarRef = useRef(0);
 
   // Loaded sprite images
-  const spritesRef  = useRef<SpriteImages>({});
+  const spritesRef = useRef<SpriteImages>({});
 
   const PRINCESS_X = MAP_W - 200;
   const PRINCESS_Y = GROUND_Y - 70;
@@ -2101,45 +2145,47 @@ export default function App() {
   // ── Load sprite images once on mount ─────────────────────────────────────
   useEffect(() => {
     const entries: [string, string][] = [
-      ["archerIdle",   archerIdleSrc   as string],
-      ["archerRun",    archerRunSrc    as string],
-      ["archerShoot",  archerShootSrc  as string],
-      ["arrow",        arrowSrc        as string],
-      ["warriorIdle",  warriorIdleSrc  as string],
-      ["warriorRun",   warriorRunSrc   as string],
-      ["warriorAtk1",  warriorAtk1Src  as string],
-      ["warriorAtk2",  warriorAtk2Src  as string],
-      ["warriorGuard", warriorGuardSrc as string],
+      ["archerIdle", archerIdleSrc as string],
+      ["archerRun", archerRunSrc as string],
+      ["archerShoot", archerShootSrc as string],
+      ["arrow", arrowSrc as string],
+      ["heroKnight", heroKnightSrc as string],
+      ["heroKnightBlock", heroKnightBlockSrc as string],
+      ["heroKnightDeath", heroKnightDeathSrc as string],
+      ["heroNoWeaponIdle", heroNoWeaponIdleSrc as string],
+      ["heroNoWeaponRun", heroNoWeaponRunSrc as string],
+      ["heroNoWeaponJump", heroNoWeaponJumpSrc as string],
+      ["heroNoWeaponFall", heroNoWeaponFallSrc as string],
       // Terrain
-      ["rock1",        rock1Src        as string],
-      ["rock2",        rock2Src        as string],
-      ["rock3",        rock3Src        as string],
-      ["rock4",        rock4Src        as string],
-      ["cloud01",      cloud01Src      as string],
-      ["cloud03",      cloud03Src      as string],
-      ["cloud04",      cloud04Src      as string],
-      ["tilemap",      tilemapSrc      as string],
-      ["batFly",       batFlySrc       as string],
-      ["batAttack",    batAttackSrc    as string],
+      ["rock1", rock1Src as string],
+      ["rock2", rock2Src as string],
+      ["rock3", rock3Src as string],
+      ["rock4", rock4Src as string],
+      ["cloud01", cloud01Src as string],
+      ["cloud03", cloud03Src as string],
+      ["cloud04", cloud04Src as string],
+      ["tilemap", tilemapSrc as string],
+      ["batFly", batFlySrc as string],
+      ["batAttack", batAttackSrc as string],
       ["batFlyToFall", batFlyToFallSrc as string],
-      ["batFall",      batFallSrc      as string],
-      ["batHurt",      batHurtSrc      as string],
-      ["batDeath",     batDeathSrc     as string],
-      ["ratIdle",      ratIdleSrc      as string],
-      ["ratRun",       ratRunSrc       as string],
-      ["ratAtk",       ratAtkSrc       as string],
-      ["ratDeath",     ratDeathSrc     as string],
-      ["ratHurt",      ratHurtSrc      as string],
-      ["mimicIdle",    mimicIdleSrc    as string],
-      ["mimicWalk",    mimicWalkSrc    as string],
-      ["mimicAttack",  mimicAttackSrc  as string],
-      ["mimicDeath",   mimicDeathSrc   as string],
-      ["mimicHurt",    mimicHurtSrc    as string],
-      ["slimeIdle",    slimeIdleSrc    as string],
-      ["slimeWalk",    slimeWalkSrc    as string],
-      ["slimeAttack",  slimeAttackSrc  as string],
-      ["slimeDeath",   slimeDeathSrc   as string],
-      ["slimeHurt",    slimeHurtSrc    as string],
+      ["batFall", batFallSrc as string],
+      ["batHurt", batHurtSrc as string],
+      ["batDeath", batDeathSrc as string],
+      ["ratIdle", ratIdleSrc as string],
+      ["ratRun", ratRunSrc as string],
+      ["ratAtk", ratAtkSrc as string],
+      ["ratDeath", ratDeathSrc as string],
+      ["ratHurt", ratHurtSrc as string],
+      ["mimicIdle", mimicIdleSrc as string],
+      ["mimicWalk", mimicWalkSrc as string],
+      ["mimicAttack", mimicAttackSrc as string],
+      ["mimicDeath", mimicDeathSrc as string],
+      ["mimicHurt", mimicHurtSrc as string],
+      ["slimeIdle", slimeIdleSrc as string],
+      ["slimeWalk", slimeWalkSrc as string],
+      ["slimeAttack", slimeAttackSrc as string],
+      ["slimeDeath", slimeDeathSrc as string],
+      ["slimeHurt", slimeHurtSrc as string],
     ];
     entries.forEach(([key, src]) => {
       const img = new Image();
@@ -2152,10 +2198,10 @@ export default function App() {
   const render = useCallback((t: number) => {
     const canvas = canvasRef.current; if (!canvas) return;
     const ctx = canvas.getContext("2d"); if (!ctx) return;
-    const p   = playerRef.current;
-    const camX= cameraRef.current;
+    const p = playerRef.current;
+    const camX = cameraRef.current;
 
-    ctx.clearRect(0,0,CW,CH);
+    ctx.clearRect(0, 0, CW, CH);
     drawBackground(ctx, camX, t, starsRef.current, spritesRef.current);
 
     ctx.save();
@@ -2165,7 +2211,7 @@ export default function App() {
     drawPlatforms(ctx, t, camX, spritesRef.current);
     drawDecorations(ctx, spritesRef.current, camX);
     drawPrincess(ctx, PRINCESS_X, PRINCESS_Y, t);
-    blocksRef.current.forEach(b  => drawMathBlock(ctx, b, t));
+    blocksRef.current.forEach(b => drawMathBlock(ctx, b, t));
     drawHeartPickup(ctx, heartRef.current, t);
     monstersRef.current.forEach(m => drawMonster(ctx, m, t, spritesRef.current));
 
@@ -2179,11 +2225,11 @@ export default function App() {
         ctx.drawImage(arrowImg, -20, -12, 40, 24);
       } else {
         // Fallback arrow shape
-        ctx.shadowColor="#a5d6a7"; ctx.shadowBlur=8;
-        ctx.fillStyle="#8d6e63"; ctx.fillRect(-14,-2,28,4);
-        ctx.fillStyle="#a5d6a7";
-        ctx.beginPath(); ctx.moveTo(14,0); ctx.lineTo(8,-5); ctx.lineTo(8,5); ctx.closePath(); ctx.fill();
-        ctx.shadowBlur=0;
+        ctx.shadowColor = "#a5d6a7"; ctx.shadowBlur = 8;
+        ctx.fillStyle = "#8d6e63"; ctx.fillRect(-14, -2, 28, 4);
+        ctx.fillStyle = "#a5d6a7";
+        ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(8, -5); ctx.lineTo(8, 5); ctx.closePath(); ctx.fill();
+        ctx.shadowBlur = 0;
       }
       ctx.restore();
     });
@@ -2195,12 +2241,21 @@ export default function App() {
     drawHUD(ctx, p, scoreRef.current);
   }, [PRINCESS_X, PRINCESS_Y]);
 
+  const deactivateMonsterBlock = useCallback((monsterId: number) => {
+    blocksRef.current.forEach(block => {
+      if (block.monsterId === monsterId) {
+        block.active = false;
+        block.hit = true;
+      }
+    });
+  }, []);
+
   // ── Attack handler (mouse click) ──────────────────────────────────────────
   const doAttack = useCallback(() => {
     const p = playerRef.current;
     if (!p.hasWeapon || p.weaponType === "none" || p.attackCooldown > 0 || p.isOneShot || stateRef.current !== "playing") return;
 
-    const wm = WEAPON_META[p.weaponType as Exclude<WeaponType,"none">];
+    const wm = WEAPON_META[p.weaponType as Exclude<WeaponType, "none">];
     p.attackCooldown = wm.cooldown;
 
     if (p.weaponType === "archer") {
@@ -2219,7 +2274,7 @@ export default function App() {
         type: "arrow",
       });
       // Bow release particles
-      spawnParticles(particlesRef.current, p.x+(p.facingRight?p.w+8:-8), p.y+24, 5, "#a5d6a7", 2, 1, false);
+      spawnParticles(particlesRef.current, p.x + (p.facingRight ? p.w + 8 : -8), p.y + 24, 5, "#a5d6a7", 2, 1, false);
     }
 
     if (p.weaponType === "warrior") {
@@ -2242,59 +2297,62 @@ export default function App() {
 
       monstersRef.current.forEach(m => {
         if (!m.alive || m.dying) return;
-        if (m.x+m.w > reach[0] && m.x < reach[1] && m.y < cy+32 && m.y+m.h > cy-32) {
+        if (m.x + m.w > reach[0] && m.x < reach[1] && m.y < cy + 32 && m.y + m.h > cy - 32) {
           const killed = applyMonsterHit(m);
           const dc1 = monsterHitColor(m.monsterType);
-          spawnParticles(particlesRef.current, m.x+m.w/2, m.y+m.h/2, killed ? 14 : 7, dc1, killed ? 4.5 : 2.8);
-          spawnParticles(particlesRef.current, m.x+m.w/2, m.y+m.h/2, killed ? 6 : 3, "#ffffff", 2, 0.7, false);
+          spawnParticles(particlesRef.current, m.x + m.w / 2, m.y + m.h / 2, killed ? 14 : 7, dc1, killed ? 4.5 : 2.8);
+          spawnParticles(particlesRef.current, m.x + m.w / 2, m.y + m.h / 2, killed ? 6 : 3, "#ffffff", 2, 0.7, false);
           if (killed) {
+            deactivateMonsterBlock(m.id);
             scoreRef.current += 150 * (m.buffCount + 1);
             setScore(scoreRef.current);
           }
         }
       });
     }
-  }, []);
+  }, [deactivateMonsterBlock]);
 
   // ── Game loop ─────────────────────────────────────────────────────────────
   const loop = useCallback(() => {
     if (stateRef.current !== "playing") return;
 
-    const p   = playerRef.current;
-    const blocks   = blocksRef.current;
+    const p = playerRef.current;
+    const blocks = blocksRef.current;
     const monsters = monstersRef.current;
-    const keys     = keysRef.current;
-    const now      = performance.now();
+    const keys = keysRef.current;
+    const now = performance.now();
 
     // ── Shooting stars ──────────────────────────────────────────────────────
-    if (now - lastStarRef.current > 3500 + Math.random()*4000) {
+    if (now - lastStarRef.current > 3500 + Math.random() * 4000) {
       lastStarRef.current = now;
-      const spd=6+Math.random()*8, ang=Math.PI/6+Math.random()*(Math.PI/6);
-      starsRef.current.push({ id:_pid++, x:Math.random()*CW, y:Math.random()*100,
-        vx:Math.cos(ang)*spd, vy:Math.sin(ang)*spd, life:1.2, maxLife:1.2 });
+      const spd = 6 + Math.random() * 8, ang = Math.PI / 6 + Math.random() * (Math.PI / 6);
+      starsRef.current.push({
+        id: _pid++, x: Math.random() * CW, y: Math.random() * 100,
+        vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 1.2, maxLife: 1.2
+      });
     }
-    starsRef.current = starsRef.current.filter(s => { s.x+=s.vx; s.y+=s.vy; s.life-=0.016; return s.life>0&&s.x<CW+100&&s.y<CH; });
+    starsRef.current = starsRef.current.filter(s => { s.x += s.vx; s.y += s.vy; s.life -= 0.016; return s.life > 0 && s.x < CW + 100 && s.y < CH; });
 
     // ── Particles ───────────────────────────────────────────────────────────
     particlesRef.current = particlesRef.current.filter(pt => {
-      pt.x+=pt.vx; pt.y+=pt.vy;
-      if (pt.useGravity) pt.vy+=0.15;
-      pt.vx*=0.92; if (!pt.useGravity) pt.vy*=0.92;
-      pt.life-=0.04;
-      return pt.life>0;
+      pt.x += pt.vx; pt.y += pt.vy;
+      if (pt.useGravity) pt.vy += 0.15;
+      pt.vx *= 0.92; if (!pt.useGravity) pt.vy *= 0.92;
+      pt.life -= 0.04;
+      return pt.life > 0;
     });
 
     // ── Input ───────────────────────────────────────────────────────────────
-    const left   = keys.has("ArrowLeft")  || keys.has("a") || keys.has("A");
-    const right  = keys.has("ArrowRight") || keys.has("d") || keys.has("D");
-    const jump   = keys.has("ArrowUp")    || keys.has("w") || keys.has("W") || keys.has(" ");
-    const crouch = keys.has("s")          || keys.has("S");
+    const left = keys.has("ArrowLeft") || keys.has("a") || keys.has("A");
+    const right = keys.has("ArrowRight") || keys.has("d") || keys.has("D");
+    const jump = keys.has("ArrowUp") || keys.has("w") || keys.has("W") || keys.has(" ");
+    const crouch = keys.has("s") || keys.has("S");
 
     p.crouching = crouch && p.onGround;
-    const spd = p.crouching ? PLAYER_SPEED*0.4 : PLAYER_SPEED;
+    const spd = p.crouching ? PLAYER_SPEED * 0.4 : PLAYER_SPEED;
     p.vx = 0;
-    if (left)  { p.vx = -spd; p.facingRight = false; }
-    if (right) { p.vx =  spd; p.facingRight = true;  }
+    if (left) { p.vx = -spd; p.facingRight = false; }
+    if (right) { p.vx = spd; p.facingRight = true; }
     if (jump && p.onGround && !p.crouching) { p.vy = JUMP_FORCE; p.onGround = false; }
     if (crouch && !p.onGround && p.vy < 6) p.vy += 1.2; // fast fall
 
@@ -2306,40 +2364,44 @@ export default function App() {
       if (p.weaponTimer <= 0) {
         p.hasWeapon = false;
         p.weaponType = "none";
-        p.isOneShot  = false;
+        p.isOneShot = false;
       }
     }
 
     // ── Sprite animation state machine ──────────────────────────────────────
-    if (p.weaponType !== "none") {
-      // Determine target state (don't override a one-shot anim)
-      if (!p.isOneShot) {
-        let target: AnimState;
-        if (p.weaponType === "warrior" && p.crouching) target = "guard";
-        else if (left || right) target = "run";
-        else target = "idle";
-
-        if (target !== p.animState) {
-          p.animState = target;
-          p.animFrame = 0;
-          p.animFrameTimer = 0;
-        }
+    // Determine target state (don't override a one-shot anim)
+    if (!p.isOneShot) {
+      let target: AnimState;
+      if (!p.onGround) {
+        target = p.vy < 0 ? "jump" : "fall";
+      } else if ((p.weaponType === "warrior" || p.weaponType === "none") && p.crouching) {
+        target = "guard";
+      } else if (left || right) {
+        target = "run";
+      } else {
+        target = "idle";
       }
 
-      // Advance animation frame
-      const cfg = ANIM_CFG[p.weaponType][p.animState];
-      if (cfg) {
-        p.animFrameTimer++;
-        if (p.animFrameTimer >= cfg.tickRate) {
-          p.animFrameTimer = 0;
-          p.animFrame++;
-          if (p.animFrame >= cfg.frames) {
-            p.animFrame = 0;
-            if (p.isOneShot) {
-              // One-shot finished → return to idle/run
-              p.isOneShot = false;
-              p.animState = (left || right) ? "run" : "idle";
-            }
+      if (target !== p.animState) {
+        p.animState = target;
+        p.animFrame = 0;
+        p.animFrameTimer = 0;
+      }
+    }
+
+    // Advance animation frame
+    const cfg = ANIM_CFG[p.weaponType][p.animState];
+    if (cfg) {
+      p.animFrameTimer++;
+      if (p.animFrameTimer >= cfg.tickRate) {
+        p.animFrameTimer = 0;
+        p.animFrame++;
+        if (p.animFrame >= cfg.frames) {
+          p.animFrame = 0;
+          if (p.isOneShot) {
+            // One-shot finished → return to idle/run
+            p.isOneShot = false;
+            p.animState = (left || right) ? "run" : "idle";
           }
         }
       }
@@ -2355,20 +2417,20 @@ export default function App() {
     const effH = p.crouching ? 30 : p.h;
     const effY = p.y + (p.h - effH);
     PLATFORMS.forEach(pl => {
-      if (p.x+p.w > pl.x && p.x < pl.x+pl.w &&
-          effY+effH > pl.y && effY+effH < pl.y+pl.h+Math.abs(p.vy)+2 && p.vy >= 0) {
+      if (p.x + p.w > pl.x && p.x < pl.x + pl.w &&
+        effY + effH > pl.y && effY + effH < pl.y + pl.h + Math.abs(p.vy) + 2 && p.vy >= 0) {
         p.y = pl.y - effH - (p.h - effH);
         p.vy = 0; p.onGround = true;
       }
     });
 
-    cameraRef.current = Math.max(0, Math.min(p.x - CW/3, MAP_W - CW));
+    cameraRef.current = Math.max(0, Math.min(p.x - CW / 3, MAP_W - CW));
     if (p.invincible > 0) p.invincible--;
 
     const heart = heartRef.current;
     if (heart.active &&
-        p.x + p.w > heart.x - 18 && p.x < heart.x + 18 &&
-        p.y + p.h > heart.y - 12 && p.y < heart.y + 28) {
+      p.x + p.w > heart.x - 18 && p.x < heart.x + 18 &&
+      p.y + p.h > heart.y - 12 && p.y < heart.y + 28) {
       heart.active = false;
       if (p.health < 3) {
         p.health++;
@@ -2381,18 +2443,19 @@ export default function App() {
     // ── Arrows ──────────────────────────────────────────────────────────────
     bulletsRef.current = bulletsRef.current.filter(b => {
       b.x += b.vx; b.y += b.vy; b.vy += 0.06; // slight arc
-      if (b.x < cameraRef.current-200 || b.x > cameraRef.current+CW+200 || b.y > CH) return false;
+      if (b.x < cameraRef.current - 200 || b.x > cameraRef.current + CW + 200 || b.y > CH) return false;
       let alive = true;
       monsters.forEach(m => {
         if (!m.alive || m.dying || !alive) return;
-        if (b.x > m.x && b.x < m.x+m.w && b.y > m.y && b.y < m.y+m.h) {
+        if (b.x > m.x && b.x < m.x + m.w && b.y > m.y && b.y < m.y + m.h) {
           const killed = applyMonsterHit(m);
           alive = false;
           const dc2 = monsterHitColor(m.monsterType);
-          spawnParticles(particlesRef.current, m.x+m.w/2, m.y+m.h/2, killed ? 12 : 6, dc2, killed ? 4 : 2.6);
-          spawnParticles(particlesRef.current, m.x+m.w/2, m.y+m.h/2, killed ? 5 : 3, "#ffffff", 1.8, 0.6, false);
+          spawnParticles(particlesRef.current, m.x + m.w / 2, m.y + m.h / 2, killed ? 12 : 6, dc2, killed ? 4 : 2.6);
+          spawnParticles(particlesRef.current, m.x + m.w / 2, m.y + m.h / 2, killed ? 5 : 3, "#ffffff", 1.8, 0.6, false);
           if (killed) {
-            scoreRef.current += 120 * (m.buffCount+1);
+            deactivateMonsterBlock(m.id);
+            scoreRef.current += 120 * (m.buffCount + 1);
             setScore(scoreRef.current);
           }
         }
@@ -2442,12 +2505,12 @@ export default function App() {
 
       // ── Determine movement ──
       const monCX = m.x + m.w / 2;
-      const dist  = Math.abs(playerCX - monCX);
+      const dist = Math.abs(playerCX - monCX);
       let moveSpd = m.speed;
 
       // Aggro zone: expands when monster is buffed; all monsters can chase
       const aggroRange = 190 + m.buffCount * 70;
-      const nowAggro   = dist < aggroRange;
+      const nowAggro = dist < aggroRange;
 
       // Newly aggroed this frame → trigger "!" effect + spawn alert particles
       if (nowAggro && !m.aggroed) {
@@ -2459,7 +2522,7 @@ export default function App() {
 
       if (nowAggro) {
         // Player spotted — chase!
-        m.dir   = playerCX > monCX ? 1 : -1;
+        m.dir = playerCX > monCX ? 1 : -1;
         moveSpd = m.speed * (1 + m.intelligence * 0.15);
       } else {
         // Outside range — patrol as normal
@@ -2467,7 +2530,7 @@ export default function App() {
         else if (m.x <= m.patrolCenter - m.range / 2) m.dir = 1;
       }
       m.x += m.dir * moveSpd;
-      m.x  = Math.max(10, Math.min(m.x, MAP_W - m.w - 10));
+      m.x = Math.max(10, Math.min(m.x, MAP_W - m.w - 10));
 
       if (m.monsterType === "bat") {
         // ── Bat hovers above its platform, dives slightly when aggroed ──────
@@ -2477,15 +2540,15 @@ export default function App() {
           // Dive toward player y (clamped within hover zone ±35px)
           const dy = (p.y + p.h / 2) - (m.y + m.h / 2);
           m.y += Math.sign(dy) * Math.min(Math.abs(dy) * 0.06, 1.2);
-          m.y  = Math.max(hoverBase - 35, Math.min(m.y, hoverBase + 35));
+          m.y = Math.max(hoverBase - 35, Math.min(m.y, hoverBase + 35));
         } else {
           m.y = hoverBase;
         }
         // Bat stays within platform bounds (same as patrol range)
-        const left  = m.patrolCenter - m.range / 2;
+        const left = m.patrolCenter - m.range / 2;
         const right = m.patrolCenter + m.range / 2;
-        if (m.x <= left)           { m.x = left;          m.dir = 1; }
-        if (m.x + m.w >= right)    { m.x = right - m.w;   m.dir = -1; }
+        if (m.x <= left) { m.x = left; m.dir = 1; }
+        if (m.x + m.w >= right) { m.x = right - m.w; m.dir = -1; }
       } else {
         // ── Ground monster: pin to its surface ───────────────────────────────
         m.y = m.groundY;
@@ -2494,10 +2557,10 @@ export default function App() {
           for (const pl of PLATFORMS) {
             const surfY = pl.y - m.h;
             if (Math.abs(m.groundY - surfY) < 6 &&
-                m.x + m.w > pl.x && m.x < pl.x + pl.w) {
+              m.x + m.w > pl.x && m.x < pl.x + pl.w) {
               const edge = 8;
-              if (m.x < pl.x + edge)             { m.x = pl.x + edge;             m.dir = 1; }
-              if (m.x + m.w > pl.x + pl.w - edge){ m.x = pl.x + pl.w - m.w - edge; m.dir = -1; }
+              if (m.x < pl.x + edge) { m.x = pl.x + edge; m.dir = 1; }
+              if (m.x + m.w > pl.x + pl.w - edge) { m.x = pl.x + pl.w - m.w - edge; m.dir = -1; }
               break;
             }
           }
@@ -2529,10 +2592,10 @@ export default function App() {
 
       // Advance animation frame — sprite monsters use their own frame counts
       if (m.monsterType === "bat") {
-        const batFrames = { idle:11, run:11, attack:11, hurt:3, death:12 };
-        const batRate   = { idle:4,  run:4,  attack:4,  hurt:5, death:6  };
+        const batFrames = { idle: 11, run: 11, attack: 11, hurt: 3, death: 12 };
+        const batRate = { idle: 4, run: 4, attack: 4, hurt: 5, death: 6 };
         const totalF = batFrames[m.animState] ?? 11;
-        const rate   = batRate[m.animState]   ?? 4;
+        const rate = batRate[m.animState] ?? 4;
         m.animFrameTimer++;
         if (m.animFrameTimer >= rate) {
           m.animFrameTimer = 0;
@@ -2553,7 +2616,7 @@ export default function App() {
           if (m.animFrame >= cfg.frames) {
             m.animFrame = cfg.loop ? 0 : cfg.frames - 1;
             if (m.animState === "attack") { m.animState = "run"; m.animFrame = 0; }
-            if (m.animState === "hurt")   { m.animState = "run"; m.animFrame = 0; }
+            if (m.animState === "hurt") { m.animState = "run"; m.animFrame = 0; }
           }
         }
       } else {
@@ -2565,16 +2628,16 @@ export default function App() {
           if (m.animFrame >= cfg.frames) {
             m.animFrame = cfg.loop ? 0 : cfg.frames - 1;
             if (m.animState === "attack") { m.animState = "run"; m.animFrame = 0; }
-            if (m.animState === "hurt")   { m.animState = "run"; m.animFrame = 0; }
+            if (m.animState === "hurt") { m.animState = "run"; m.animFrame = 0; }
           }
         }
       }
 
       // ── Player collision (damage) ──
       if (p.invincible === 0 &&
-          p.x + p.w - 6 > m.x && p.x + 6 < m.x + m.w &&
-          p.y + p.h > m.y + 4 && p.y < m.y + m.h) {
-        p.health   -= m.damage;
+        p.x + p.w - 6 > m.x && p.x + 6 < m.x + m.w &&
+        p.y + p.h > m.y + 4 && p.y < m.y + m.h) {
+        p.health -= m.damage;
         p.invincible = 100;
         setScore(scoreRef.current);
         spawnParticles(particlesRef.current, p.x + p.w / 2, p.y + p.h / 2, 8, "#ef5350", 3);
@@ -2589,23 +2652,23 @@ export default function App() {
       // AABB overlap — any contact counts (no jump required)
       if (
         p.x + p.w > block.x - 22 && p.x < block.x + 22 &&
-        p.y + p.h > fy - 22      && p.y < fy + 22
+        p.y + p.h > fy - 22 && p.y < fy + 22
       ) {
         block.hit = true; block.active = false;
         const difficulty = Math.min(4, Math.floor(block.id / 2) + 1);
         stateRef.current = "paused"; setScreen("paused");
-        setQuiz({ active:true, question:generateQuestion(difficulty), monsterId:block.monsterId, blockId:block.id, difficulty });
+        setQuiz({ active: true, question: generateQuestion(difficulty), monsterId: block.monsterId, blockId: block.id, difficulty });
       }
     });
 
     // ── Win ─────────────────────────────────────────────────────────────────
-    if (p.x+p.w > PRINCESS_X && p.x < PRINCESS_X+34 && p.y+p.h > PRINCESS_Y && p.y < PRINCESS_Y+58) {
+    if (p.x + p.w > PRINCESS_X && p.x < PRINCESS_X + 34 && p.y + p.h > PRINCESS_Y && p.y < PRINCESS_Y + 58) {
       stateRef.current = "win"; setScreen("win");
     }
 
     render(now);
     rafRef.current = requestAnimationFrame(loop);
-  }, [render, PRINCESS_X, PRINCESS_Y]);
+  }, [render, PRINCESS_X, PRINCESS_Y, deactivateMonsterBlock]);
 
   // ── Answer handler ────────────────────────────────────────────────────────
   const handleAnswer = useCallback((idx: number) => {
@@ -2615,26 +2678,26 @@ export default function App() {
 
     if (correct) {
       const weapon = getRandomWeapon();      // ← named export
-      p.hasWeapon   = true;
+      p.hasWeapon = true;
       p.weaponTimer = 600;                   // 10 seconds @ 60fps
-      p.weaponType  = weapon;
-      p.animState   = "idle";
-      p.animFrame   = 0;
+      p.weaponType = weapon;
+      p.animState = "idle";
+      p.animFrame = 0;
       p.animFrameTimer = 0;
-      p.isOneShot   = false;
+      p.isOneShot = false;
       p.attackCooldown = 0;
       scoreRef.current += 200; setScore(scoreRef.current);
     } else {
-      const m = monstersRef.current.find(mm => mm.id===quiz.monsterId);
+      const m = monstersRef.current.find(mm => mm.id === quiz.monsterId);
       if (m) {
         m.buffCount++;
-        m.speed       = Math.min(m.speed*2, 8);
-        m.intelligence= Math.min(m.intelligence*2, 4);
-        m.damage      = Math.min(m.damage+1, 3);
-        m.buffed      = true;
+        m.speed = Math.min(m.speed * 2, 8);
+        m.intelligence = Math.min(m.intelligence * 2, 4);
+        m.damage = Math.min(m.damage + 1, 3);
+        m.buffed = true;
       }
     }
-    setQuiz({ active:false, question:null, monsterId:null, blockId:null, difficulty:1 });
+    setQuiz({ active: false, question: null, monsterId: null, blockId: null, difficulty: 1 });
     keysRef.current.clear();
     stateRef.current = "playing"; setScreen("playing");
   }, [quiz]);
@@ -2648,7 +2711,7 @@ export default function App() {
     bulletsRef.current = []; particlesRef.current = []; starsRef.current = [];
     cameraRef.current = 0; scoreRef.current = 0;
     setScore(0);
-    setQuiz({ active:false, question:null, monsterId:null, blockId:null, difficulty:1 });
+    setQuiz({ active: false, question: null, monsterId: null, blockId: null, difficulty: 1 });
     keysRef.current.clear();
     stateRef.current = "playing"; setScreen("playing");
   }, []);
@@ -2657,14 +2720,14 @@ export default function App() {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       keysRef.current.add(e.key);
-      if (["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"," "].includes(e.key)) e.preventDefault();
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(e.key)) e.preventDefault();
     };
-    const up   = (e: KeyboardEvent) => keysRef.current.delete(e.key);
+    const up = (e: KeyboardEvent) => keysRef.current.delete(e.key);
     const blur = () => keysRef.current.clear();
     window.addEventListener("keydown", down);
-    window.addEventListener("keyup",   up);
-    window.addEventListener("blur",    blur);
-    return () => { window.removeEventListener("keydown",down); window.removeEventListener("keyup",up); window.removeEventListener("blur",blur); };
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", blur);
+    return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("blur", blur); };
   }, []);
 
   // ── Mouse attack ─────────────────────────────────────────────────────────
@@ -2686,35 +2749,37 @@ export default function App() {
   // ── JSX ───────────────────────────────────────────────────────────────────
   return (
     <div className="size-full flex flex-col items-center justify-center min-h-screen"
-      style={{ background:"#060620", fontFamily:"'Press Start 2P',monospace" }}>
-      <div className="relative" style={{ width:CW, maxWidth:"100vw" }}>
+      style={{ background: "#060620", fontFamily: "'Press Start 2P',monospace" }}>
+      <div className="relative" style={{ width: CW, maxWidth: "100vw" }}>
         <canvas ref={canvasRef} width={CW} height={CH}
-          style={{ display:"block", width:"100%", imageRendering:"pixelated", cursor:"crosshair",
-            border:"2px solid rgba(79,195,247,0.5)",
-            boxShadow:"0 0 40px rgba(79,195,247,0.2),0 0 80px rgba(79,195,247,0.08)" }}
+          style={{
+            display: "block", width: "100%", imageRendering: "pixelated", cursor: "crosshair",
+            border: "2px solid rgba(79,195,247,0.5)",
+            boxShadow: "0 0 40px rgba(79,195,247,0.2),0 0 80px rgba(79,195,247,0.08)"
+          }}
         />
-        {screen==="start" && <StartScreen onStart={startGame} />}
-        {screen==="win"   && <WinScreen   score={score} onRestart={startGame} />}
-        {screen==="lose"  && <LoseScreen  score={score} onRestart={startGame} />}
+        {screen === "start" && <StartScreen onStart={startGame} />}
+        {screen === "win" && <WinScreen score={score} onRestart={startGame} />}
+        {screen === "lose" && <LoseScreen score={score} onRestart={startGame} />}
         {quiz.active && quiz.question && <QuizOverlay quiz={quiz} onAnswer={handleAnswer} />}
       </div>
 
       {/* Mobile controls */}
       <div className="mt-3 flex items-center gap-2">
-        <MobileBtn label="←"  keysRef={keysRef} keyName="ArrowLeft" />
+        <MobileBtn label="←" keysRef={keysRef} keyName="ArrowLeft" />
         <div className="flex flex-col gap-1">
           <MobileBtn label="↑" keysRef={keysRef} keyName="ArrowUp" />
           <MobileBtn label="↓" keysRef={keysRef} keyName="s" />
         </div>
         <MobileBtn label="→" keysRef={keysRef} keyName="ArrowRight" />
         <button onPointerDown={doAttack}
-          style={{ fontFamily:"'Press Start 2P',monospace", fontSize:10, color:"#ffd54f", borderColor:"#ffd54f" }}
+          style={{ fontFamily: "'Press Start 2P',monospace", fontSize: 10, color: "#ffd54f", borderColor: "#ffd54f" }}
           className="w-16 h-16 border-2 bg-transparent active:bg-[rgba(255,213,79,0.2)] select-none touch-none ml-3">
           ATK
         </button>
       </div>
 
-      <p style={{ color:"rgba(79,195,247,0.4)", fontSize:6.5, marginTop:8 }}>
+      <p style={{ color: "rgba(79,195,247,0.4)", fontSize: 6.5, marginTop: 8 }}>
         WASD / ARROWS: MOVE  •  W / SPACE: JUMP  •  S: CROUCH  •  CLICK: ATTACK
       </p>
     </div>
