@@ -36,6 +36,11 @@ import mimicWalkSrc   from "@/imports/mimic-walk.png";
 import mimicAttackSrc from "@/imports/mimic-attack-1.png";
 import mimicDeathSrc  from "@/imports/mimic-death.png";
 import mimicHurtSrc   from "@/imports/mimic-hurt.png";
+import slimeIdleSrc   from "@/imports/slime-idle.png";
+import slimeWalkSrc   from "@/imports/slime-walk.png";
+import slimeAttackSrc from "@/imports/slime-attack.png";
+import slimeDeathSrc  from "@/imports/slime-death.png";
+import slimeHurtSrc   from "@/imports/slime-hurt.png";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const CW = 800;
@@ -55,7 +60,7 @@ const DRAW_SZ = 80;
 export type WeaponType   = "none" | "archer" | "warrior";
 type AnimState           = "idle" | "run" | "shoot" | "attack1" | "attack2" | "guard";
 type MonsterAnimState    = "idle" | "run" | "attack" | "hurt" | "death";
-type MonsterType         = "rat" | "bat" | "goblin" | "mimic";
+type MonsterType         = "rat" | "bat" | "slime" | "mimic";
 
 interface SpriteImages { [key: string]: HTMLImageElement }
 
@@ -77,6 +82,7 @@ interface Player {
 interface Monster {
   id: number; x: number; y: number; vx: number;
   speed: number; intelligence: number; damage: number;
+  hp: number; maxHp: number;
   alive: boolean; dying: boolean; dir: number; w: number; h: number;
   groundY: number; buffed: boolean; buffCount: number;
   range: number; patrolCenter: number; hitFlash: number;
@@ -88,6 +94,10 @@ interface Monster {
 interface MathBlock {
   id: number; x: number; y: number; monsterId: number;
   active: boolean; hit: boolean; floatBase: number;
+}
+
+interface HeartPickup {
+  id: number; x: number; y: number; active: boolean; phase: number;
 }
 
 interface Bullet {
@@ -254,6 +264,9 @@ const RAT_DRAW_H   = 72;
 const MIMIC_FRAME_SZ = 146;
 const MIMIC_DRAW_W   = 116;
 const MIMIC_DRAW_H   = 116;
+const SLIME_FRAME_SZ = 156;
+const SLIME_DRAW_W   = 96;
+const SLIME_DRAW_H   = 96;
 
 const RAT_ANIM: Record<MonsterAnimState, { key: string; frames: number; tickRate: number; loop: boolean }> = {
   idle:   { key: "ratIdle",   frames: 6, tickRate: 9,  loop: true  },
@@ -269,6 +282,14 @@ const MIMIC_ANIM: Record<MonsterAnimState, { key: string; frames: number; tickRa
   attack: { key: "mimicAttack", frames: 14, tickRate: 4,  loop: false },
   hurt:   { key: "mimicHurt",   frames: 3,  tickRate: 7,  loop: false },
   death:  { key: "mimicDeath",  frames: 6,  tickRate: 8,  loop: false },
+};
+
+const SLIME_ANIM: Record<MonsterAnimState, { key: string; frames: number; tickRate: number; loop: boolean }> = {
+  idle:   { key: "slimeIdle",   frames: 14, tickRate: 7,  loop: true  },
+  run:    { key: "slimeWalk",   frames: 6,  tickRate: 6,  loop: true  },
+  attack: { key: "slimeAttack", frames: 19, tickRate: 4,  loop: false },
+  hurt:   { key: "slimeHurt",   frames: 3,  tickRate: 7,  loop: false },
+  death:  { key: "slimeDeath",  frames: 11, tickRate: 7,  loop: false },
 };
 
 // ─── Cloud positions (world x, screen y, parallax speed, scale, image key) ───
@@ -330,12 +351,12 @@ const TORCH_WXS = [
 const MTYPE_SIZE: Record<MonsterType, [number, number]> = {
   rat:    [36, 36],
   bat:    [52, 38], // wider wingspan hitbox
-  goblin: [26, 30],
+  slime:  [38, 30],
   mimic:  [42, 40],
 };
 
 function makeMonstersAndBlocks() {
-  const TYPE_POOL: MonsterType[] = ["rat","bat","goblin","mimic","rat","bat","goblin","mimic"];
+  const TYPE_POOL: MonsterType[] = ["rat","bat","slime","mimic","rat","bat","slime","mimic"];
   const types = shuffle([...TYPE_POOL]) as MonsterType[];
 
   const monsters: Monster[] = MONSTER_DEFS.map((d, i) => {
@@ -343,7 +364,7 @@ function makeMonstersAndBlocks() {
     const [mw, mh] = MTYPE_SIZE[mt];
     return {
       ...d, y: d.groundY, vx: d.speed, dir: 1,
-      intelligence: 1, damage: 1, alive: true, dying: false,
+      intelligence: 1, damage: 1, hp: 3, maxHp: 3, alive: true, dying: false,
       w: mw, h: mh,
       buffed: false, buffCount: 0, patrolCenter: d.x, hitFlash: 0,
       aggroed: false, aggroTimer: 0,
@@ -356,6 +377,18 @@ function makeMonstersAndBlocks() {
     active:true, hit:false, floatBase:Math.random()*Math.PI*2,
   }));
   return { monsters, blocks };
+}
+
+function makeHeartPickup(): HeartPickup {
+  const platform = PLATFORMS[rnd(1, PLATFORMS.length - 1)] ?? PLATFORMS[0];
+  const x = rnd(Math.ceil(platform.x + 30), Math.floor(platform.x + platform.w - 30));
+  return {
+    id: 1,
+    x,
+    y: platform.y - 30,
+    active: true,
+    phase: Math.random() * Math.PI * 2,
+  };
 }
 
 // ─── Particle helpers ─────────────────────────────────────────────────────────
@@ -376,6 +409,27 @@ function spawnSlash(arr: Particle[], cx:number, cy:number, facingRight:boolean, 
     arr.push({ id:_pid++, x:cx+dir*16, y:cy, vx:Math.cos(a)*spd, vy:Math.sin(a)*spd-2,
       life:1, maxLife:0.3+Math.random()*0.2, color, size:3+Math.random()*5, useGravity:false });
   }
+}
+
+function monsterHitColor(type: MonsterType) {
+  if (type === "bat") return "#5a0808";
+  if (type === "slime") return "#4caf20";
+  if (type === "mimic") return "#9b6f86";
+  return "#ef5350";
+}
+
+function applyMonsterHit(m: Monster) {
+  if (!m.alive || m.dying) return false;
+  m.hp = Math.max(0, m.hp - 1);
+  m.hitFlash = 10;
+  m.animState = m.hp <= 0 ? "death" : "hurt";
+  m.animFrame = 0;
+  m.animFrameTimer = 0;
+  if (m.hp <= 0) {
+    m.dying = true;
+    return true;
+  }
+  return false;
 }
 
 // ─── Canvas drawing functions ─────────────────────────────────────────────────
@@ -1228,6 +1282,51 @@ function drawMimicMonster(ctx: CanvasRenderingContext2D, m: Monster, sprites: Sp
   ctx.restore();
 }
 
+function drawSlimeMonster(ctx: CanvasRenderingContext2D, m: Monster, sprites: SpriteImages) {
+  const cfg = SLIME_ANIM[m.animState];
+  const img = sprites[cfg.key];
+  const cx = m.x + m.w / 2;
+  const drawX = cx - SLIME_DRAW_W / 2;
+  const drawY = m.y + m.h - SLIME_DRAW_H + 28;
+  const frameIdx = Math.min(m.animFrame, cfg.frames - 1);
+
+  ctx.save();
+  if (m.dir < 0) {
+    ctx.translate(cx, 0);
+    ctx.scale(-1, 1);
+    ctx.translate(-cx, 0);
+  }
+  if (m.buffed && !m.dying) {
+    ctx.shadowColor = "#8cff00";
+    ctx.shadowBlur = 18;
+  }
+
+  if (img && img.complete && img.naturalWidth > 0) {
+    ctx.drawImage(
+      img,
+      frameIdx * SLIME_FRAME_SZ, 0,
+      SLIME_FRAME_SZ, SLIME_FRAME_SZ,
+      drawX, drawY,
+      SLIME_DRAW_W, SLIME_DRAW_H
+    );
+  } else {
+    ctx.fillStyle = m.buffed ? "#7ed321" : "#39b54a";
+    ctx.beginPath();
+    ctx.ellipse(cx, m.y + m.h - 8, 26, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (m.hitFlash > 0) {
+    ctx.globalAlpha = (m.hitFlash / 10) * 0.55;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(drawX, drawY, SLIME_DRAW_W, SLIME_DRAW_H);
+    ctx.globalAlpha = 1;
+  }
+
+  ctx.shadowBlur = 0;
+  ctx.restore();
+}
+
 // ─── Procedural monster draw functions ───────────────────────────────────────
 function drawSkeletonMonster(ctx: CanvasRenderingContext2D, m: Monster, t: number) {
   const { x, y, w, h, buffed, hitFlash } = m;
@@ -1472,8 +1571,8 @@ function drawMonster(ctx: CanvasRenderingContext2D, m: Monster, t: number, sprit
   if (!m.alive && !m.dying) return;
 
   // Dying fade-out for procedural monsters
-  // Bat/rat/mimic use sprite deaths; goblin fades on death.
-  const dyingAlpha = (m.dying && m.monsterType !== "rat" && m.monsterType !== "bat" && m.monsterType !== "mimic")
+  // Sprite monsters use sheet deaths; procedural fallback monsters can fade.
+  const dyingAlpha = (m.dying && m.monsterType !== "rat" && m.monsterType !== "bat" && m.monsterType !== "mimic" && m.monsterType !== "slime")
     ? Math.max(0, 1 - m.animFrame / RAT_ANIM.death.frames)
     : 1;
 
@@ -1504,8 +1603,8 @@ function drawMonster(ctx: CanvasRenderingContext2D, m: Monster, t: number, sprit
     drawBatMonster(ctx, m, sprites);
   } else if (m.monsterType === "mimic") {
     drawMimicMonster(ctx, m, sprites);
-  } else if (m.monsterType === "goblin") {
-    drawGoblinMonster(ctx, m, t);
+  } else if (m.monsterType === "slime") {
+    drawSlimeMonster(ctx, m, sprites);
   }
 
   ctx.globalAlpha = 1;
@@ -1734,6 +1833,49 @@ function drawParticles(ctx: CanvasRenderingContext2D, particles: Particle[]) {
   ctx.globalAlpha=1; ctx.shadowBlur=0;
 }
 
+function drawHeartIcon(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  color: string,
+  scaleX = 1,
+  alpha = 1
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scaleX, 1);
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(0, size * 0.35);
+  ctx.bezierCurveTo(-size * 0.55, -size * 0.1, -size, size * 0.28, -size * 0.55, size * 0.72);
+  ctx.bezierCurveTo(-size * 0.32, size * 0.95, -size * 0.08, size * 1.12, 0, size * 1.24);
+  ctx.bezierCurveTo(size * 0.08, size * 1.12, size * 0.32, size * 0.95, size * 0.55, size * 0.72);
+  ctx.bezierCurveTo(size, size * 0.28, size * 0.55, -size * 0.1, 0, size * 0.35);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawHeartPickup(ctx: CanvasRenderingContext2D, heart: HeartPickup, t: number) {
+  if (!heart.active) return;
+  const spin = Math.cos(t / 260 + heart.phase);
+  const scaleX = Math.max(0.18, Math.abs(spin));
+  const bob = Math.sin(t / 360 + heart.phase) * 5;
+  ctx.save();
+  ctx.shadowColor = "#ff4f86";
+  ctx.shadowBlur = 14;
+  drawHeartIcon(ctx, heart.x, heart.y + bob, 13, "#ff4f86", scaleX);
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "rgba(255,255,255,0.65)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.ellipse(heart.x, heart.y + bob + 10, 17 * scaleX, 18, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
 /** HUD bar */
 function drawHUD(ctx: CanvasRenderingContext2D, p: Player, score: number) {
   ctx.fillStyle="rgba(0,0,0,0.62)"; ctx.fillRect(0,0,CW,52);
@@ -1742,10 +1884,8 @@ function drawHUD(ctx: CanvasRenderingContext2D, p: Player, score: number) {
   ctx.font="11px 'Press Start 2P',monospace"; ctx.fillStyle="#ef5350"; ctx.textAlign="left"; ctx.fillText("HP",12,33);
   for (let i=0; i<3; i++) {
     const filled=i<p.health;
-    ctx.fillStyle=filled?"#ef5350":"#37474f"; ctx.shadowColor=filled?"#ef5350":"transparent"; ctx.shadowBlur=filled?6:0;
-    const hx=48+i*30, hy=13;
-    ctx.fillRect(hx,hy+5,18,14); ctx.fillRect(hx+2,hy+2,8,6); ctx.fillRect(hx+8,hy+2,8,6);
-    ctx.fillRect(hx+1,hy+18,16,3); ctx.fillRect(hx+3,hy+20,12,3); ctx.fillRect(hx+6,hy+22,6,3);
+    ctx.shadowColor=filled?"#ef5350":"transparent"; ctx.shadowBlur=filled?8:0;
+    drawHeartIcon(ctx, 58+i*30, 14, 10, filled?"#ef5350":"#37474f");
   }
   ctx.shadowBlur=0;
 
@@ -1941,6 +2081,7 @@ export default function App() {
   const { monsters:initM, blocks:initB } = makeMonstersAndBlocks();
   const monstersRef = useRef<Monster[]>(initM);
   const blocksRef   = useRef<MathBlock[]>(initB);
+  const heartRef    = useRef<HeartPickup>(makeHeartPickup());
   const bulletsRef  = useRef<Bullet[]>([]);
   const particlesRef= useRef<Particle[]>([]);
   const starsRef    = useRef<ShootingStar[]>([]);
@@ -1994,6 +2135,11 @@ export default function App() {
       ["mimicAttack",  mimicAttackSrc  as string],
       ["mimicDeath",   mimicDeathSrc   as string],
       ["mimicHurt",    mimicHurtSrc    as string],
+      ["slimeIdle",    slimeIdleSrc    as string],
+      ["slimeWalk",    slimeWalkSrc    as string],
+      ["slimeAttack",  slimeAttackSrc  as string],
+      ["slimeDeath",   slimeDeathSrc   as string],
+      ["slimeHurt",    slimeHurtSrc    as string],
     ];
     entries.forEach(([key, src]) => {
       const img = new Image();
@@ -2020,6 +2166,7 @@ export default function App() {
     drawDecorations(ctx, spritesRef.current, camX);
     drawPrincess(ctx, PRINCESS_X, PRINCESS_Y, t);
     blocksRef.current.forEach(b  => drawMathBlock(ctx, b, t));
+    drawHeartPickup(ctx, heartRef.current, t);
     monstersRef.current.forEach(m => drawMonster(ctx, m, t, spritesRef.current));
 
     // Arrows
@@ -2094,14 +2241,16 @@ export default function App() {
         : [p.x - 62, p.x + 4];
 
       monstersRef.current.forEach(m => {
-        if (!m.alive) return;
+        if (!m.alive || m.dying) return;
         if (m.x+m.w > reach[0] && m.x < reach[1] && m.y < cy+32 && m.y+m.h > cy-32) {
-          if (!m.dying) { m.dying = true; m.animState = "death"; m.animFrame = 0; m.animFrameTimer = 0; }
-          scoreRef.current += 150 * (m.buffCount + 1);
-          setScore(scoreRef.current);
-          const dc1=m.monsterType==="bat"?"#5a0808":m.monsterType==="goblin"?"#80c030":m.monsterType==="mimic"?"#9b6f86":"#ef5350";
-          spawnParticles(particlesRef.current, m.x+m.w/2, m.y+m.h/2, 14, dc1, 4.5);
-          spawnParticles(particlesRef.current, m.x+m.w/2, m.y+m.h/2, 6, "#ffffff", 2, 0.7, false);
+          const killed = applyMonsterHit(m);
+          const dc1 = monsterHitColor(m.monsterType);
+          spawnParticles(particlesRef.current, m.x+m.w/2, m.y+m.h/2, killed ? 14 : 7, dc1, killed ? 4.5 : 2.8);
+          spawnParticles(particlesRef.current, m.x+m.w/2, m.y+m.h/2, killed ? 6 : 3, "#ffffff", 2, 0.7, false);
+          if (killed) {
+            scoreRef.current += 150 * (m.buffCount + 1);
+            setScore(scoreRef.current);
+          }
         }
       });
     }
@@ -2216,6 +2365,19 @@ export default function App() {
     cameraRef.current = Math.max(0, Math.min(p.x - CW/3, MAP_W - CW));
     if (p.invincible > 0) p.invincible--;
 
+    const heart = heartRef.current;
+    if (heart.active &&
+        p.x + p.w > heart.x - 18 && p.x < heart.x + 18 &&
+        p.y + p.h > heart.y - 12 && p.y < heart.y + 28) {
+      heart.active = false;
+      if (p.health < 3) {
+        p.health++;
+        spawnParticles(particlesRef.current, heart.x, heart.y, 16, "#ff4f86", 3.2, 1, false);
+      } else {
+        spawnParticles(particlesRef.current, heart.x, heart.y, 8, "#ffffff", 2, 0.6, false);
+      }
+    }
+
     // ── Arrows ──────────────────────────────────────────────────────────────
     bulletsRef.current = bulletsRef.current.filter(b => {
       b.x += b.vx; b.y += b.vy; b.vy += 0.06; // slight arc
@@ -2224,13 +2386,15 @@ export default function App() {
       monsters.forEach(m => {
         if (!m.alive || m.dying || !alive) return;
         if (b.x > m.x && b.x < m.x+m.w && b.y > m.y && b.y < m.y+m.h) {
-          m.dying = true; m.animState = "death"; m.animFrame = 0; m.animFrameTimer = 0;
+          const killed = applyMonsterHit(m);
           alive = false;
-          scoreRef.current += 120 * (m.buffCount+1);
-          setScore(scoreRef.current);
-          const dc2=m.monsterType==="bat"?"#5a0808":m.monsterType==="goblin"?"#80c030":m.monsterType==="mimic"?"#9b6f86":"#ef5350";
-          spawnParticles(particlesRef.current, m.x+m.w/2, m.y+m.h/2, 12, dc2, 4);
-          spawnParticles(particlesRef.current, m.x+m.w/2, m.y+m.h/2, 5, "#ffffff", 1.8, 0.6, false);
+          const dc2 = monsterHitColor(m.monsterType);
+          spawnParticles(particlesRef.current, m.x+m.w/2, m.y+m.h/2, killed ? 12 : 6, dc2, killed ? 4 : 2.6);
+          spawnParticles(particlesRef.current, m.x+m.w/2, m.y+m.h/2, killed ? 5 : 3, "#ffffff", 1.8, 0.6, false);
+          if (killed) {
+            scoreRef.current += 120 * (m.buffCount+1);
+            setScore(scoreRef.current);
+          }
         }
       });
       return alive;
@@ -2254,8 +2418,8 @@ export default function App() {
             }
             if (m.animFrame >= 12) m.alive = false;
           }
-        } else if (m.monsterType === "mimic") {
-          const cfg = MIMIC_ANIM.death;
+        } else if (m.monsterType === "mimic" || m.monsterType === "slime") {
+          const cfg = m.monsterType === "mimic" ? MIMIC_ANIM.death : SLIME_ANIM.death;
           m.animFrameTimer++;
           if (m.animFrameTimer >= cfg.tickRate) {
             m.animFrameTimer = 0;
@@ -2380,8 +2544,8 @@ export default function App() {
             }
           }
         }
-      } else if (m.monsterType === "mimic") {
-        const cfg = MIMIC_ANIM[m.animState];
+      } else if (m.monsterType === "mimic" || m.monsterType === "slime") {
+        const cfg = m.monsterType === "mimic" ? MIMIC_ANIM[m.animState] : SLIME_ANIM[m.animState];
         m.animFrameTimer++;
         if (m.animFrameTimer >= cfg.tickRate) {
           m.animFrameTimer = 0;
@@ -2480,6 +2644,7 @@ export default function App() {
     playerRef.current = makeInitPlayer();
     const { monsters, blocks } = makeMonstersAndBlocks();
     monstersRef.current = monsters; blocksRef.current = blocks;
+    heartRef.current = makeHeartPickup();
     bulletsRef.current = []; particlesRef.current = []; starsRef.current = [];
     cameraRef.current = 0; scoreRef.current = 0;
     setScore(0);
