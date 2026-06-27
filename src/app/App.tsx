@@ -2146,6 +2146,13 @@ function drawHUD(ctx: CanvasRenderingContext2D, p: Player, score: number) {
   ctx.font = "20px 'VT323',monospace"; ctx.fillText(String(score).padStart(6, "0"), CW / 2, 38);
   ctx.shadowBlur = 0;
 
+  // Developer Info
+  ctx.fillStyle = "rgba(176,196,222,0.85)";
+  ctx.font = "11px 'VT323',monospace";
+  ctx.textAlign = "center";
+  ctx.fillText("Game được Phát triển bới", 540, 20);
+  ctx.fillText("Nguyễn Quang Bình 51.SPTINA HCMUE", 540, 36);
+
   // Weapon timer bar
   if (p.hasWeapon && p.weaponType !== "none") {
     const wm = WEAPON_META[p.weaponType as Exclude<WeaponType, "none">];
@@ -2191,8 +2198,8 @@ function StartScreen({ onStart }: { onStart: () => void }) {
     <Overlay>
       <div className="flex flex-col items-center gap-4 text-center px-6">
         <div style={{ fontFamily: "'VT323',monospace" }}>
-          <div style={{ color: "#ffd54f", fontSize: 32, textShadow: "0 0 20px #ffd54f", lineHeight: 1.4 }}>TOÁN HỌC</div>
-          <div style={{ color: "#4fc3f7", fontSize: 26, textShadow: "0 0 16px #4fc3f7", lineHeight: 1.4 }}>PHIÊU LƯU</div>
+          <div style={{ color: "#ffd54f", fontSize: 32, textShadow: "0 0 20px #ffd54f", lineHeight: 1.4 }}>Math</div>
+          <div style={{ color: "#4fc3f7", fontSize: 26, textShadow: "0 0 16px #4fc3f7", lineHeight: 1.4 }}>Adventure</div>
           <div style={{ color: "#f48fb1", fontSize: 14, marginTop: 4, opacity: 0.8 }}>Giải cứu Công chúa!</div>
         </div>
 
