@@ -12,6 +12,11 @@ import heroNoWeaponIdleSrc from "@/imports/HeroNoWeapon_Idle.png";
 import heroNoWeaponRunSrc from "@/imports/HeroNoWeapon_Run.png";
 import heroNoWeaponJumpSrc from "@/imports/HeroNoWeapon_Jump.png";
 import heroNoWeaponFallSrc from "@/imports/HeroNoWeapon_Fall.png";
+import wizardAttackSrc from "@/imports/Wizard_Attack.png";
+import wizardIdleSrc from "@/imports/Wizard_Idle.png";
+import wizardDeathSrc from "@/imports/Wizard_Death.png";
+import wizardJumpSrc from "@/imports/Wizard_Jump.png";
+import wizardHurtSrc from "@/imports/Wizard_Hurt.png";
 
 // ─── Terrain / decoration imports ────────────────────────────────────────────
 import rock1Src from "@/imports/Rock1.png";
@@ -54,7 +59,7 @@ const MAP_W = 6400;
 const GROUND_Y = CH - 60;
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-export type WeaponType = "none" | "archer" | "warrior";
+export type WeaponType = "none" | "archer" | "warrior" | "wizard";
 type AnimState = "idle" | "run" | "shoot" | "attack1" | "attack2" | "guard" | "jump" | "fall";
 type MonsterAnimState = "idle" | "run" | "attack" | "hurt" | "death";
 type MonsterType = "rat" | "bat" | "slime" | "mimic";
@@ -106,7 +111,7 @@ interface HeartPickup {
 
 interface Bullet {
   id: number; x: number; y: number; vx: number; vy: number;
-  type: "arrow";
+  type: "arrow" | "spell";
 }
 
 interface Particle {
@@ -153,6 +158,13 @@ const ANIM_CFG: Record<WeaponType, Partial<Record<AnimState, { frames: number; t
     jump: { frames: 8, tickRate: 7 },
     fall: { frames: 8, tickRate: 7 },
   },
+  wizard: {
+    idle: { frames: 8, tickRate: 6 },
+    run: { frames: 8, tickRate: 6 },
+    shoot: { frames: 8, tickRate: 5 },
+    jump: { frames: 1, tickRate: 10 },
+    fall: { frames: 1, tickRate: 10 },
+  },
 };
 
 // Which key in SpriteImages to use per (weapon, animState)
@@ -180,6 +192,14 @@ const SPRITE_KEY: Record<WeaponType, Partial<Record<AnimState, string>>> = {
     jump: "heroKnight",
     fall: "heroKnight",
   },
+  wizard: {
+    idle: "wizardIdle",
+    run: "wizardIdle",
+    shoot: "wizardAttack",
+    jump: "wizardJump",
+    fall: "wizardJump",
+    guard: "wizardIdle",
+  },
 };
 
 const PLAYER_SPRITE_META: Record<WeaponType, Partial<Record<AnimState, PlayerSpriteMeta>>> = {
@@ -206,17 +226,29 @@ const PLAYER_SPRITE_META: Record<WeaponType, Partial<Record<AnimState, PlayerSpr
     jump: { frameW: 100, frameH: 55, row: 0, drawW: 132, drawH: 73, footOffset: 9 },
     fall: { frameW: 100, frameH: 55, row: 0, drawW: 132, drawH: 73, footOffset: 9 },
   },
+  wizard: {
+    idle: { frameW: 128, frameH: 128, row: 0, drawW: 160, drawH: 160, footOffset: 52 },
+    run: { frameW: 128, frameH: 128, row: 0, drawW: 160, drawH: 160, footOffset: 52 },
+    shoot: { frameW: 128, frameH: 128, row: 0, drawW: 160, drawH: 160, footOffset: 52 },
+    jump: { frameW: 250, frameH: 250, row: 0, drawW: 312, drawH: 312, footOffset: 104, colOffset: 0 },
+    fall: { frameW: 250, frameH: 250, row: 0, drawW: 312, drawH: 312, footOffset: 104, colOffset: 1 },
+    guard: { frameW: 128, frameH: 128, row: 0, drawW: 160, drawH: 160, footOffset: 52 },
+  },
 };
 
 const WEAPON_META: Record<Exclude<WeaponType, "none">, { label: string; color: string; cooldown: number }> = {
   archer: { label: "CUNG THỦ  🏹", color: "#a5d6a7", cooldown: 36 },
   warrior: { label: "CHIẾN BINH ⚔️", color: "#ffd54f", cooldown: 20 },
+  wizard: { label: "PHÙ THỦY 🔮", color: "#e040fb", cooldown: 24 },
 };
 
 // ─── Public API ───────────────────────────────────────────────────────────────
 /** Randomly select a weapon class on correct answer. */
 export function getRandomWeapon(): Exclude<WeaponType, "none"> {
-  return Math.random() < 0.5 ? "archer" : "warrior";
+  const r = Math.random();
+  if (r < 0.33) return "archer";
+  if (r < 0.66) return "warrior";
+  return "wizard";
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -603,28 +635,51 @@ function drawBackground(
   }
 
   // ── 5. Warm torch light pools on walls ───────────────────────────────────
+  ctx.save();
+  ctx.globalCompositeOperation = "screen";
   TORCH_WXS.forEach(wx => {
     const sx = wx - camX;
-    if (sx < -80 || sx > CW + 80) return;
-    const flicker = Math.sin(t / 95 + wx * 0.08) * 0.12 + Math.sin(t / 60 + wx * 0.15) * 0.06;
-    const radius = 90 + flicker * 30;
+    if (sx < -150 || sx > CW + 150) return;
+    
+    // Multi-frequency organic pulse wave
+    const flicker = Math.sin(t / 110 + wx * 0.08) * 0.08
+                  + Math.sin(t / 45 + wx * 0.15) * 0.04
+                  + Math.sin(t / 15) * 0.02;
+    const baseRadius = 120 + flicker * 20;
 
-    // Large warm glow on wall surface (ground torch)
-    const gwG = ctx.createRadialGradient(sx, GROUND_Y - 50, 0, sx, GROUND_Y - 50, radius);
-    gwG.addColorStop(0, `rgba(255,140,20,${0.14 + flicker})`);
-    gwG.addColorStop(0.45, `rgba(200,80,10,${0.07 + flicker * 0.5})`);
-    gwG.addColorStop(1, "transparent");
-    ctx.fillStyle = gwG;
-    ctx.fillRect(sx - radius, GROUND_Y - 50 - radius, radius * 2, radius * 1.6);
+    // Ground torch glow: hot inner core + wide soft ambient wash shifted upwards
+    const gY = GROUND_Y - 50;
+    const innerGradG = ctx.createRadialGradient(sx, gY, 0, sx, gY, baseRadius * 0.35);
+    innerGradG.addColorStop(0, `rgba(255, 180, 50, ${0.25 + flicker})`);
+    innerGradG.addColorStop(0.5, `rgba(255, 90, 10, ${0.11 + flicker * 0.5})`);
+    innerGradG.addColorStop(1, "transparent");
+    ctx.fillStyle = innerGradG;
+    ctx.beginPath(); ctx.arc(sx, gY, baseRadius * 0.35, 0, Math.PI * 2); ctx.fill();
+
+    const ambientGradG = ctx.createRadialGradient(sx, gY - 15, 5, sx, gY - 15, baseRadius);
+    ambientGradG.addColorStop(0, `rgba(230, 80, 10, ${0.13 + flicker * 0.5})`);
+    ambientGradG.addColorStop(0.5, `rgba(150, 40, 5, ${0.04 + flicker * 0.2})`);
+    ambientGradG.addColorStop(1, "transparent");
+    ctx.fillStyle = ambientGradG;
+    ctx.beginPath(); ctx.arc(sx, gY - 15, baseRadius, 0, Math.PI * 2); ctx.fill();
 
     // Ceiling torch glow
-    const gcG = ctx.createRadialGradient(sx, 55, 0, sx, 55, radius * 0.8);
-    gcG.addColorStop(0, `rgba(255,130,15,${0.13 + flicker})`);
-    gcG.addColorStop(0.5, `rgba(180,60,5,${0.05 + flicker * 0.4})`);
-    gcG.addColorStop(1, "transparent");
-    ctx.fillStyle = gcG;
-    ctx.fillRect(sx - radius, 0, radius * 2, radius * 1.2);
+    const cY = 55;
+    const innerGradC = ctx.createRadialGradient(sx, cY, 0, sx, cY, baseRadius * 0.3);
+    innerGradC.addColorStop(0, `rgba(255, 180, 50, ${0.22 + flicker})`);
+    innerGradC.addColorStop(0.5, `rgba(255, 90, 10, ${0.09 + flicker * 0.5})`);
+    innerGradC.addColorStop(1, "transparent");
+    ctx.fillStyle = innerGradC;
+    ctx.beginPath(); ctx.arc(sx, cY, baseRadius * 0.3, 0, Math.PI * 2); ctx.fill();
+
+    const ambientGradC = ctx.createRadialGradient(sx, cY + 10, 5, sx, cY + 10, baseRadius * 0.85);
+    ambientGradC.addColorStop(0, `rgba(230, 80, 10, ${0.11 + flicker * 0.4})`);
+    ambientGradC.addColorStop(0.5, `rgba(150, 40, 5, ${0.03 + flicker * 0.2})`);
+    ambientGradC.addColorStop(1, "transparent");
+    ctx.fillStyle = ambientGradC;
+    ctx.beginPath(); ctx.arc(sx, cY + 10, baseRadius * 0.85, 0, Math.PI * 2); ctx.fill();
   });
+  ctx.restore();
 
   // ── 6. Animated wall runes / glowing cracks ──────────────────────────────
   const runePositions = [320, 740, 1120, 1560, 2000, 2450, 2900, 3400, 3900, 4350, 4800, 5300, 5760, 6200];
@@ -657,58 +712,210 @@ function drawBackground(
   TORCH_WXS.forEach(wx => {
     const sx = wx - camX;
     if (sx < -40 || sx > CW + 40) return;
+    
+    // Multi-frequency flame size flicker
     const flicker = Math.sin(t / 85 + wx * 0.09) * 2.5
-      + Math.sin(t / 52 + wx * 0.17) * 1.2;
+                  + Math.sin(t / 52 + wx * 0.17) * 1.2;
 
     const drawTorchAt = (wy: number, upsideDown: boolean) => {
       const dir = upsideDown ? -1 : 1;
-      // Wall bracket
-      ctx.fillStyle = "#2a1e10";
-      ctx.fillRect(sx - 4, wy, 8, 10 * dir);
-      ctx.fillRect(sx - 10, wy + 8 * dir, 20, 4 * dir);
-      // Torch handle
-      ctx.fillStyle = "#5a3618";
-      ctx.fillRect(sx - 3, wy + 10 * dir, 6, 12 * dir);
-      // Torch head bowl
-      ctx.fillStyle = "#7a4820";
+      
+      // 1. Ornate wrought-iron backplate
+      ctx.fillStyle = "#16161b";
+      ctx.fillRect(sx - 4, wy - 4 * dir, 8, 24 * dir);
+      
+      // Plate rivets and highlights
+      ctx.fillStyle = "#3e3e4a";
+      ctx.fillRect(sx - 2.5, wy - 2 * dir, 1.5, 1.5 * dir);  // top rivet
+      ctx.fillRect(sx - 2.5, wy + 18 * dir, 1.5, 1.5 * dir); // bottom rivet
+      ctx.fillStyle = "#272730";
+      ctx.fillRect(sx + 3, wy - 4 * dir, 1, 24 * dir);      // vertical edge highlight
+      
+      // 2. Curved forged iron bracket arm (S-curve)
+      ctx.strokeStyle = "#16161b";
+      ctx.lineWidth = 3.5;
+      ctx.lineCap = "round";
       ctx.beginPath();
-      const bTop = wy + 20 * dir;
-      ctx.moveTo(sx - 7, bTop);
-      ctx.lineTo(sx + 7, bTop);
-      ctx.lineTo(sx + 5, bTop + 7 * dir);
-      ctx.lineTo(sx - 5, bTop + 7 * dir);
-      ctx.closePath(); ctx.fill();
-      // Flame layers (inner → outer)
-      const fBase = bTop + 8 * dir;
-      const fh = 14 + flicker;
-      [
-        { r: 3 + flicker * 0.3, fh: fh * 0.4, color: "#fffde7" },
-        { r: 5 + flicker * 0.5, fh: fh * 0.65, color: "#ffca28" },
-        { r: 7 + flicker * 0.7, fh: fh * 0.85, color: "#ff8c00" },
-        { r: 9 + flicker * 0.9, fh: fh, color: "#e53900" },
-      ].forEach(({ r, fh: fHeight, color }) => {
+      ctx.moveTo(sx, wy + 10 * dir);
+      ctx.bezierCurveTo(sx - 12, wy + 12 * dir, sx - 8, wy + 22 * dir, sx, wy + 22 * dir);
+      ctx.stroke();
+
+      // Bracket arm highlight line
+      ctx.strokeStyle = "#464654";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(sx - 2, wy + 11 * dir);
+      ctx.bezierCurveTo(sx - 10, wy + 13 * dir, sx - 6, wy + 21 * dir, sx - 1, wy + 21 * dir);
+      ctx.stroke();
+
+      // 3. Wooden handle with leather wrapping
+      // Handle base body
+      const handleGrad = ctx.createLinearGradient(sx - 3, 0, sx + 3, 0);
+      handleGrad.addColorStop(0, "#3a1d0d");
+      handleGrad.addColorStop(0.5, "#61351b");
+      handleGrad.addColorStop(1, "#231005");
+      ctx.fillStyle = handleGrad;
+      ctx.fillRect(sx - 3, wy + 10 * dir, 6, 14 * dir);
+
+      // Handle wood grain subtle lines
+      ctx.fillStyle = "#7c4929";
+      ctx.fillRect(sx - 1, wy + 10 * dir, 1, 14 * dir);
+
+      // Leather wrapping grip
+      ctx.fillStyle = "#82502c"; // leather tan
+      ctx.fillRect(sx - 3.5, wy + 13 * dir, 7, 6 * dir);
+      
+      // Leather stitching lines
+      ctx.strokeStyle = "#381a07";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(sx - 3, wy + 13 * dir); ctx.lineTo(sx + 3, wy + 16 * dir);
+      ctx.moveTo(sx + 3, wy + 15 * dir); ctx.lineTo(sx - 3, wy + 18 * dir);
+      ctx.stroke();
+
+      // 4. Cresset (metal cage bowl) with glowing coals inside
+      const bTop = wy + 22 * dir;
+      const bBottom = wy + 30 * dir;
+
+      // Inner glowing hot cinders
+      const coalGlow = ctx.createRadialGradient(sx, bTop + 2 * dir, 1, sx, bTop + 2 * dir, 6);
+      coalGlow.addColorStop(0, "#ffeb99");
+      coalGlow.addColorStop(0.45, "#ff6600");
+      coalGlow.addColorStop(1, "#360e00");
+      ctx.fillStyle = coalGlow;
+      ctx.beginPath();
+      ctx.arc(sx, bTop + 2 * dir, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Outer metal bowl cage structure
+      ctx.fillStyle = "#1e1e24";
+      ctx.beginPath();
+      ctx.moveTo(sx - 8, bTop);
+      ctx.lineTo(sx + 8, bTop);
+      ctx.lineTo(sx + 4, bBottom);
+      ctx.lineTo(sx - 4, bBottom);
+      ctx.closePath();
+      ctx.fill();
+
+      // Metallic rim highlight
+      ctx.fillStyle = "#555562";
+      ctx.fillRect(sx - 8, bTop - (dir > 0 ? 1 : 0), 16, 1.2);
+
+      // Vertical & horizontal cage bars (revealing coals underneath)
+      ctx.strokeStyle = "#0b0b0e";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(sx - 4, bTop); ctx.lineTo(sx - 2, bBottom);
+      ctx.moveTo(sx, bTop); ctx.lineTo(sx, bBottom);
+      ctx.moveTo(sx + 4, bTop); ctx.lineTo(sx + 2, bBottom);
+      ctx.moveTo(sx - 6, bTop + 4 * dir); ctx.lineTo(sx + 6, bTop + 4 * dir);
+      ctx.stroke();
+
+      // 5. Procedural Bezier-based multi-layered flame
+      const fBase = bTop - 2 * dir;
+      const baseH = 20 + flicker * 1.3;
+      const sway = Math.sin(t / 110 + wx) * 3;
+
+      // Outer red-orange flame glow with canvas shadow blur
+      const outerGrad = ctx.createLinearGradient(sx, fBase, sx, fBase - baseH * dir);
+      outerGrad.addColorStop(0, "rgba(225,55,0,0.85)");
+      outerGrad.addColorStop(0.65, "rgba(255,100,0,0.45)");
+      outerGrad.addColorStop(1, "rgba(255,0,0,0)");
+
+      // Middle bright orange-yellow flame body
+      const midGrad = ctx.createLinearGradient(sx, fBase, sx, fBase - baseH * 0.75 * dir);
+      midGrad.addColorStop(0, "#ff8c00");
+      midGrad.addColorStop(0.55, "#ffca28");
+      midGrad.addColorStop(1, "rgba(255,202,40,0)");
+
+      // Inner white-hot flame core
+      const innerGrad = ctx.createLinearGradient(sx, fBase, sx, fBase - baseH * 0.45 * dir);
+      innerGrad.addColorStop(0, "#fffde7");
+      innerGrad.addColorStop(0.7, "#ffca28");
+      innerGrad.addColorStop(1, "rgba(255,255,255,0)");
+
+      // Hot blue/cyan base of the flame
+      const blueGrad = ctx.createLinearGradient(sx, fBase, sx, fBase - 4 * dir);
+      blueGrad.addColorStop(0, "rgba(0,90,255,0.75)");
+      blueGrad.addColorStop(0.6, "rgba(0,190,255,0.25)");
+      blueGrad.addColorStop(1, "rgba(0,0,255,0)");
+
+      const drawFlameLayer = (
+        w: number,
+        h: number,
+        flickerVal: number,
+        swayOffset: number,
+        colorGrad: CanvasGradient | string,
+        alpha: number
+      ) => {
         ctx.save();
-        ctx.globalAlpha = 0.85;
-        ctx.fillStyle = color;
-        ctx.shadowColor = "#ff6600"; ctx.shadowBlur = 8;
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = colorGrad;
         ctx.beginPath();
-        ctx.ellipse(
-          sx + flicker * 0.3 * dir,
-          fBase - fHeight * dir,
-          r, fHeight, 0, 0, Math.PI * 2
+        const tipX = sx + swayOffset;
+        const tipY = fBase - h * dir;
+        ctx.moveTo(sx - w, fBase);
+        ctx.bezierCurveTo(
+          sx - w * 1.25 + flickerVal * 0.35 * dir, fBase - h * 0.4 * dir,
+          sx - w * 0.5 + swayOffset, fBase - h * 0.7 * dir,
+          tipX, tipY
         );
+        ctx.bezierCurveTo(
+          sx + w * 0.5 + swayOffset, fBase - h * 0.7 * dir,
+          sx + w * 1.25 - flickerVal * 0.35 * dir, fBase - h * 0.4 * dir,
+          sx + w, fBase
+        );
+        ctx.closePath();
         ctx.fill();
         ctx.restore();
-      });
-      // Ember sparks
+      };
+
+      // Draw flame layers
+      ctx.save();
+      ctx.shadowColor = "#ff5500";
+      ctx.shadowBlur = 12;
+      drawFlameLayer(8.5, baseH, flicker, sway, outerGrad, 0.8);
+      ctx.restore();
+
+      drawFlameLayer(5.5, baseH * 0.75, flicker, sway * 0.8, midGrad, 0.9);
+      drawFlameLayer(3.2, baseH * 0.45, flicker, sway * 0.5, innerGrad, 0.95);
+      drawFlameLayer(5.5, 3.5, flicker, sway * 0.1, blueGrad, 0.85);
+
+      // 6. Realistic rising ember sparks (always rise upwards)
+      for (let s = 0; s < 5; s++) {
+        const cycleTime = 1200;
+        const phase = ((t + s * (cycleTime / 5) + wx * 17) % cycleTime) / cycleTime;
+        const startY = fBase - (baseH * 0.75) * dir;
+        const driftY = startY - phase * 38;
+        const driftX = sx + sway * 0.8 + Math.sin(phase * 6 + s) * 5 + phase * 3;
+        const size = (1 - phase) * 1.8;
+        const opacity = (1 - phase) * 0.95;
+
+        ctx.fillStyle = `rgba(255, ${150 + Math.floor((1 - phase) * 105)}, 50, ${opacity})`;
+        ctx.beginPath();
+        ctx.arc(driftX, driftY, size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 7. Soft rising smoke puffs (always rise upwards)
       for (let s = 0; s < 3; s++) {
-        const phase = (t / 400 + wx * 0.1 + s * 1.2) % 1;
-        if (phase > 0.7) {
-          const ex = sx + Math.sin(phase * 8 + s) * 6;
-          const ey = fBase - fh * dir - phase * 12 * dir;
-          ctx.fillStyle = `rgba(255,200,50,${(1 - phase / 0.7) * 0.8})`;
-          ctx.beginPath(); ctx.arc(ex, ey, 1.5, 0, Math.PI * 2); ctx.fill();
-        }
+        const cycleTime = 1800;
+        const phase = ((t + s * (cycleTime / 3) + wx * 29) % cycleTime) / cycleTime;
+        const startY = fBase - baseH * dir;
+        const driftY = startY - phase * 50;
+        const driftX = sx + sway + Math.sin(phase * 4 + s * 2) * 8 + phase * 5;
+        const size = 3 + phase * 9;
+        const opacity = (0.5 * Math.sin(phase * Math.PI)) * 0.14;
+
+        const smokeGrad = ctx.createRadialGradient(driftX, driftY, 0, driftX, driftY, size);
+        smokeGrad.addColorStop(0, `rgba(110, 95, 115, ${opacity})`);
+        smokeGrad.addColorStop(0.55, `rgba(80, 70, 90, ${opacity * 0.4})`);
+        smokeGrad.addColorStop(1, "transparent");
+        
+        ctx.fillStyle = smokeGrad;
+        ctx.beginPath();
+        ctx.arc(driftX, driftY, size, 0, Math.PI * 2);
+        ctx.fill();
       }
     };
 
@@ -1991,15 +2198,15 @@ function StartScreen({ onStart }: { onStart: () => void }) {
 
         {/* Weapon class showcase */}
         <div className="flex gap-3" style={{ fontFamily: "'VT323',monospace", fontSize: 12 }}>
-          {(["archer", "warrior"] as const).map(w => {
+          {(["archer", "warrior", "wizard"] as const).map(w => {
             const wm = WEAPON_META[w];
             return (
               <div key={w} className="border p-2 text-center flex flex-col gap-1"
                 style={{ borderColor: wm.color + "60", color: wm.color, background: wm.color + "0d", minWidth: 100 }}>
-                <div style={{ fontSize: 16 }}>{w === "archer" ? "🏹" : "⚔️"}</div>
-                <div>{w === "archer" ? "CUNG THỦ" : "CHIẾN BINH"}</div>
+                <div style={{ fontSize: 16 }}>{w === "archer" ? "🏹" : w === "warrior" ? "⚔️" : "🔮"}</div>
+                <div>{w === "archer" ? "CUNG THỦ" : w === "warrior" ? "CHIẾN BINH" : "PHÙ THỦY"}</div>
                 <div style={{ color: "rgba(255,255,255,0.5)", fontSize: 10 }}>
-                  {w === "archer" ? "Bắn cung tên" : "Chém cận chiến"}
+                  {w === "archer" ? "Bắn cung tên" : w === "warrior" ? "Chém cận chiến" : "Bắn phép thuật"}
                 </div>
               </div>
             );
@@ -2231,6 +2438,11 @@ export default function App() {
       ["slimeAttack", slimeAttackSrc as string],
       ["slimeDeath", slimeDeathSrc as string],
       ["slimeHurt", slimeHurtSrc as string],
+      ["wizardAttack", wizardAttackSrc as string],
+      ["wizardIdle", wizardIdleSrc as string],
+      ["wizardDeath", wizardDeathSrc as string],
+      ["wizardJump", wizardJumpSrc as string],
+      ["wizardHurt", wizardHurtSrc as string],
     ];
     entries.forEach(([key, src]) => {
       const img = new Image();
@@ -2260,21 +2472,45 @@ export default function App() {
     drawHeartPickup(ctx, heartRef.current, t);
     monstersRef.current.forEach(m => drawMonster(ctx, m, t, spritesRef.current));
 
-    // Arrows
+    // Projectiles
     const arrowImg = spritesRef.current["arrow"];
     bulletsRef.current.forEach(b => {
       ctx.save();
       ctx.translate(b.x, b.y);
       ctx.rotate(Math.atan2(b.vy, b.vx));
-      if (arrowImg && arrowImg.complete && arrowImg.naturalWidth > 0) {
-        ctx.drawImage(arrowImg, -20, -12, 40, 24);
-      } else {
-        // Fallback arrow shape
-        ctx.shadowColor = "#a5d6a7"; ctx.shadowBlur = 8;
-        ctx.fillStyle = "#8d6e63"; ctx.fillRect(-14, -2, 28, 4);
-        ctx.fillStyle = "#a5d6a7";
-        ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(8, -5); ctx.lineTo(8, 5); ctx.closePath(); ctx.fill();
+      if (b.type === "arrow") {
+        if (arrowImg && arrowImg.complete && arrowImg.naturalWidth > 0) {
+          ctx.drawImage(arrowImg, -20, -12, 40, 24);
+        } else {
+          // Fallback arrow shape
+          ctx.shadowColor = "#a5d6a7"; ctx.shadowBlur = 8;
+          ctx.fillStyle = "#8d6e63"; ctx.fillRect(-14, -2, 28, 4);
+          ctx.fillStyle = "#a5d6a7";
+          ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(8, -5); ctx.lineTo(8, 5); ctx.closePath(); ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+      } else if (b.type === "spell") {
+        // Glowing purple magic orb
+        ctx.shadowColor = "#e040fb";
+        ctx.shadowBlur = 12;
+        const grad = ctx.createRadialGradient(0, 0, 1, 0, 0, 8);
+        grad.addColorStop(0, "#ffffff");
+        grad.addColorStop(0.3, "#e040fb");
+        grad.addColorStop(0.8, "#6a1b9a");
+        grad.addColorStop(1, "transparent");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, 8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Magic spark trails
         ctx.shadowBlur = 0;
+        ctx.fillStyle = "rgba(224, 64, 251, 0.6)";
+        ctx.beginPath();
+        ctx.arc(-8, -3, 2, 0, Math.PI * 2);
+        ctx.arc(-12, 2, 1.5, 0, Math.PI * 2);
+        ctx.arc(-6, 4, 2.5, 0, Math.PI * 2);
+        ctx.fill();
       }
       ctx.restore();
     });
@@ -2302,6 +2538,24 @@ export default function App() {
 
     const wm = WEAPON_META[p.weaponType as Exclude<WeaponType, "none">];
     p.attackCooldown = wm.cooldown;
+
+    if (p.weaponType === "wizard") {
+      p.animState = "shoot";
+      p.animFrame = 0;
+      p.animFrameTimer = 0;
+      p.isOneShot = true;
+      // Spawn spell projectile
+      bulletsRef.current.push({
+        id: bulletIdRef.current++,
+        x: p.x + (p.facingRight ? p.w + 8 : -8),
+        y: p.y + 16,
+        vx: p.facingRight ? 10 : -10,
+        vy: -0.2,
+        type: "spell",
+      });
+      // Spell particles
+      spawnParticles(particlesRef.current, p.x + (p.facingRight ? p.w + 8 : -8), p.y + 16, 6, "#e040fb", 2.2, 1, false);
+    }
 
     if (p.weaponType === "archer") {
       // Start shoot animation (one-shot)
@@ -2485,9 +2739,15 @@ export default function App() {
       }
     }
 
-    // ── Arrows ──────────────────────────────────────────────────────────────
+    // ── Projectiles ─────────────────────────────────────────────────────────
     bulletsRef.current = bulletsRef.current.filter(b => {
-      b.x += b.vx; b.y += b.vy; b.vy += 0.06; // slight arc
+      b.x += b.vx;
+      b.y += b.vy;
+      if (b.type === "arrow") {
+        b.vy += 0.06;
+      } else if (b.type === "spell") {
+        b.vy += 0.015;
+      }
       if (b.x < cameraRef.current - 200 || b.x > cameraRef.current + CW + 200 || b.y > CH) return false;
       let alive = true;
       monsters.forEach(m => {
